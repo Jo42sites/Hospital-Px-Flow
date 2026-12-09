@@ -58,9 +58,9 @@ Also included:
   discharges, transfers, total patients served, and total in-patients. A
   department is counted automatically
   when a patient is added there, moved there, has its record saved, or marks a
-  request for that department as done. In-patients are patients who have been
-  cared for by Ward and have not yet been discharged or transferred, including
-  patients admitted on previous days and those now in Pharmacy or Billing.
+  request for that department as done. In-patients are admitted patients who
+  have not yet been discharged or transferred. They may be in Ward, OR, OB-GYNE,
+  Pharmacy, or Billing, including patients admitted on previous days.
   Departments do not see the census.
 - **Per-patient activity trail** — every patient action is recorded against that
   patient: registration, department record saves, transfers, requests and their

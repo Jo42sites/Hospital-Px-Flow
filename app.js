@@ -292,10 +292,11 @@
       if (p.stage === 'or' && !p.census.orAt) p.census.orAt = since;
       if (p.stage === 'obgyn' && !p.census.obgynAt) p.census.obgynAt = since;
       if (p.stage === 'lab' && !p.census.labAt) p.census.labAt = since;
-      if (p.stage === 'ward') {
-        if (!p.census.wardAt) p.census.wardAt = since;
+      if (p.stage === 'ward' || p.stage === 'or' || p.stage === 'obgyn') {
+        if (p.stage === 'ward' && !p.census.wardAt) p.census.wardAt = since;
         if (!p.census.admittedAt) p.census.admittedAt = since;
         if (p.census.dischargedAt) p.census.dischargedAt = null;
+        if (p.census.transferredAt) p.census.transferredAt = null;
       }
       if (p.stage === 'pharmacy' || p.stage === 'billing') {
         if (p.stage === 'pharmacy' && !p.census.pharmacyAt) p.census.pharmacyAt = since;
@@ -303,6 +304,7 @@
         if (!p.census.wardAt && p.census.admittedAt) p.census.wardAt = p.census.admittedAt;
         if (!p.census.admittedAt && p.census.wardAt) p.census.admittedAt = p.census.wardAt;
         if (p.census.dischargedAt) p.census.dischargedAt = null;
+        if (p.census.transferredAt) p.census.transferredAt = null;
       }
       if (p.stage === 'discharged' && !p.census.dischargedAt) p.census.dischargedAt = p.updatedAt || since;
       if (p.stage === 'transferred' && !p.census.transferredAt) p.census.transferredAt = p.updatedAt || since;
@@ -2414,7 +2416,7 @@
     });
     patient.er.triage = data.priority;
     markDeptCensus(patient, data.stage, created);
-    if (data.stage === 'ward') patient.census.admittedAt = created;
+    if (data.stage === 'ward' || data.stage === 'or' || data.stage === 'obgyn') patient.census.admittedAt = created;
     state.patients.unshift(patient);
     logActivity(id, data.stage, 'Visit created in ' + deptLabel(data.stage) + '.');
     save();
@@ -2743,7 +2745,7 @@
       if (destination === 'pharmacy' && !p.location) p.location = 'Pharmacy';
       if (destination === 'billing' && !p.location) p.location = 'Billing';
       markDeptCensus(p, destination, stamp);
-      if (destination === 'ward') {
+      if (destination === 'ward' || destination === 'or' || destination === 'obgyn') {
         if (isClosedStage(old) || !p.census.admittedAt) p.census.admittedAt = stamp;
         p.census.dischargedAt = null;
         p.census.transferredAt = null;
