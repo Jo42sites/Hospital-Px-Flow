@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="CareFlow is a demo hospital patient-flow workspace where ER, Ward, Pharmacy and Billing share one patient thread and coordinate handoffs.">
+  <meta name="theme-color" content="#0b2b4a">
+  <title>CareFlow — Hospital Patient Flow Workspace</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f6f8f'/%3E%3Cpath d='M16 8v16M8 16h16' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-logo" viewBox="0 0 32 32"><path d="M7 10h9a6 6 0 0 1 6 6v9"/><path d="M19 22l3 3 3-3"/><circle cx="7" cy="10" r="2"/><path d="M7 12v4a4 4 0 0 0 4 4h4"/><path d="M13 3v4M11 5h4"/></symbol>
+    <symbol id="i-er" viewBox="0 0 24 24"><path d="M12 3 21 20H3L12 3Z"/><path d="M12 9v5M12 17.2v.1"/></symbol>
+    <symbol id="i-bed" viewBox="0 0 24 24"><path d="M3 19V7M3 15h18v4M3 11h6a3 3 0 0 1 3 3v1M12 15h9"/><circle cx="7.5" cy="8.5" r="1.8"/></symbol>
+    <symbol id="i-pill" viewBox="0 0 24 24"><rect x="3.5" y="8.5" width="17" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="M8.2 8.2 15.8 15.8"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h12a2 2 0 0 1 2 2v12H6a2.5 2.5 0 0 1-2.5-2.5v-9Z"/><path d="M3.5 8h16M16 12h4v4h-4a2 2 0 0 1 0-4Z"/></symbol>
+    <symbol id="i-flow" viewBox="0 0 24 24"><path d="M4 6h6a3 3 0 0 1 3 3v6a3 3 0 0 0 3 3h4"/><path d="M17 15l3 3-3 3"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="6" r="2"/><path d="M7 16V8a2 2 0 0 1 2-2h6"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+    <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7" rx="1"/><path d="M17 11h.1"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.5 12.5 5 5 10-11"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.1"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 5-2 6-2 6h16s-2-1-2-6M10 19a2 2 0 0 0 4 0"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3.5 20v-1.4A5.5 5.5 0 0 1 9 13h1a5.5 5.5 0 0 1 5.5 5.5V20M15.5 5.5a3 3 0 0 1 0 5.8M17 13.2a5.5 5.5 0 0 1 3.5 5.1V20"/></symbol>
+    <symbol id="i-stethoscope" viewBox="0 0 24 24"><path d="M5 3v5a4 4 0 0 0 8 0V3M5 3H3.5M13 3h1.5M9 12v3a5 5 0 0 0 10 0v-2"/><circle cx="19" cy="10" r="2"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5V3Z"/><path d="M14 3v5h5M8 12h8M8 16h6"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="m21 3-7 18-3.5-7.5L3 10l18-7Z"/><path d="M10.5 13.5 15 9"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 19 6v5.2c0 4.4-2.9 7.8-7 9.8-4.1-2-7-5.4-7-9.8V6l7-3Z"/><path d="m9.2 12 1.9 1.9 3.8-3.8"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 17v.1"/></symbol>
+    <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L5.5 17a2 2 0 0 0 1.8 3h9.4a2 2 0 0 0 1.8-3L14 9V3"/><path d="M7.5 15h9"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6V3Z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10M12 14v2.5"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l2.2-6 4.2 12 2.1-6H21"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8Z"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+    <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="m20 11-8.5 8.5a4 4 0 0 1-5.7-5.7L14.7 5a2.7 2.7 0 0 1 3.8 3.8l-8.9 8.9a1.3 1.3 0 0 1-1.9-1.9l8.2-8.2"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 12l5 5 5-5M5 20h14"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  </svg>
+
+  <div class="demo-strip">
+    <div class="shell demo-strip-inner">
+      <p><span class="demo-dot" aria-hidden="true"></span><strong>Demo</strong> <span class="strip-detail">local data only</span></p>
+      <div class="demo-strip-actions">
+        <button class="link-btn" type="button" id="printBtn"><svg aria-hidden="true"><use href="#i-print"/></svg> Print view</button>
+        <button class="link-btn" type="button" id="trashBtn"><svg aria-hidden="true"><use href="#i-trash"/></svg> Trash <span class="strip-count" id="trashCount" hidden>0</span></button>
+      </div>
+    </div>
+  </div>
+
+  <header class="app-header">
+    <div class="shell app-header-inner">
+      <a class="brand" href="#board">
+        <span class="brand-mark" aria-hidden="true"><svg><use href="#i-logo"/></svg></span>
+        <span class="brand-text">
+          <span class="brand-name">CareFlow</span>
+          <span class="brand-sub">Hospital patient flow</span>
+        </span>
+      </a>
+      <nav class="top-nav" aria-label="Main navigation">
+        <a href="#board" data-nav="board">Flow board</a>
+        <a href="#requests" data-nav="requests">Requests <span class="nav-badge" id="navRequests" hidden>0</span></a>
+        <a href="#census" data-nav="census" id="navCensus" hidden>Census</a>
+        <a href="#guide" data-nav="guide">How it works</a>
+      </nav>
+      <div class="header-actions">
+        <button class="icon-btn notif-btn" type="button" id="notifBtn" aria-label="Notifications" aria-haspopup="dialog">
+          <svg aria-hidden="true"><use href="#i-bell"/></svg>
+          <span class="notif-badge" id="notifBadge" hidden>0</span>
+        </button>
+        <button class="btn btn-primary btn-sm" type="button" id="newPatientBtn" aria-label="New patient">
+          <svg aria-hidden="true"><use href="#i-plus"/></svg> <span class="btn-label">New patient</span>
+        </button>
+        <button class="icon-btn menu-toggle" type="button" id="menuToggle" aria-expanded="false" aria-controls="mobileMenu" aria-label="Open menu">
+          <svg aria-hidden="true"><use href="#i-menu"/></svg>
+        </button>
+      </div>
+    </div>
+    <nav class="mobile-menu" id="mobileMenu" aria-label="Mobile navigation" hidden>
+      <a href="#board" data-nav="board">Flow board</a>
+      <a href="#requests" data-nav="requests">Requests <span class="nav-badge" id="navRequestsMobile" hidden>0</span></a>
+      <a href="#census" data-nav="census" id="navCensusMobile" hidden>Census</a>
+      <a href="#guide" data-nav="guide">How it works</a>
+      <button class="btn btn-primary" type="button" id="newPatientBtnMobile">
+        <svg aria-hidden="true"><use href="#i-plus"/></svg> New patient
+      </button>
+    </nav>
+  </header>
+
+  <div class="role-strip">
+    <div class="shell role-inner">
+      <span class="role-label">Working as</span>
+      <div class="role-pills" id="rolePills" role="group" aria-label="Switch department role"></div>
+    </div>
+  </div>
+
+  <main class="shell" id="main" tabindex="-1">
+    <!-- ============================= FLOW BOARD ============================= -->
+    <section class="view" id="view-board" aria-labelledby="boardTitle">
+      <div class="page-head">
+        <div>
+          <h1 id="boardTitle">Flow board</h1>
+        </div>
+        <div class="page-actions">
+          <label class="search-box" for="patientSearch">
+            <svg aria-hidden="true"><use href="#i-search"/></svg>
+            <input id="patientSearch" type="search" placeholder="Search name, MRN, location…" autocomplete="off" aria-label="Search patients by name, MRN, or location">
+          </label>
+          <button class="btn btn-secondary btn-sm" type="button" id="newPatientBtnBoard">
+            <svg aria-hidden="true"><use href="#i-plus"/></svg> New patient
+          </button>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="kpiGrid"></div>
+
+      <div class="board-toolbar" id="boardToolbar">
+        <div class="board-legend" aria-label="Priority legend">
+          <span><i class="legend-dot p1"></i>P1</span>
+          <span><i class="legend-dot p2"></i>P2</span>
+          <span><i class="legend-dot p3"></i>P3</span>
+        </div>
+      </div>
+
+      <div class="empty-state board-welcome" id="boardWelcome" hidden>
+        <svg aria-hidden="true"><use href="#i-users"/></svg>
+        <h2>No patients yet</h2>
+        <p>Register a patient to start the flow.</p>
+        <button class="btn btn-primary" type="button" data-new-patient-stage="er" id="boardWelcomeAdd">
+          <svg aria-hidden="true"><use href="#i-plus"/></svg> Register patient
+        </button>
+        <p class="mini-empty" id="boardWelcomeFlowNote" hidden>Flow desk is view-only.</p>
+      </div>
+
+      <div class="flow-board" id="flowBoard"></div>
+      <p class="board-empty" id="boardEmpty" hidden>No matches for “<span id="boardEmptyTerm"></span>”.</p>
+    </section>
+
+    <!-- ============================= REQUESTS ============================= -->
+    <section class="view" id="view-requests" aria-labelledby="requestsTitle" hidden>
+      <div class="page-head">
+        <div>
+          <h1 id="requestsTitle">Requests</h1>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-primary btn-sm" type="button" id="newRequestBtn">
+            <svg aria-hidden="true"><use href="#i-send"/></svg> New request
+          </button>
+        </div>
+      </div>
+      <div class="request-toolbar">
+        <div class="segmented" id="requestFilters" role="group" aria-label="Filter requests"></div>
+        <p class="request-summary" id="requestSummary"></p>
+      </div>
+      <div class="request-list" id="requestList"></div>
+    </section>
+
+    <!-- ============================= PATIENT CHART ============================= -->
+    <section class="view" id="view-patient" aria-labelledby="chartTitle" hidden>
+      <div id="patientChart"></div>
+    </section>
+
+    <!-- ============================= CENSUS ============================= -->
+    <section class="view" id="view-census" aria-labelledby="censusTitle" hidden>
+      <div class="page-head">
+        <div>
+          <h1 id="censusTitle">Daily census</h1>
+          <p class="census-date" id="censusDate"></p>
+        </div>
+      </div>
+      <div class="census-grid" id="censusGrid"></div>
+      <p class="inline-note"><svg aria-hidden="true"><use href="#i-info"/></svg> Flow desk view only · today’s tally · in-patients have been cared for by Ward and are not yet discharged.</p>
+    </section>
+
+    <!-- ============================= GUIDE ============================= -->
+    <section class="view" id="view-guide" aria-labelledby="guideTitle" hidden>
+      <div class="page-head">
+        <div>
+          <h1 id="guideTitle">How it works</h1>
+        </div>
+      </div>
+
+      <div class="guide-grid">
+        <article class="guide-card dept-opd">
+          <header><span class="dept-icon"><svg aria-hidden="true"><use href="#i-stethoscope"/></svg></span><div><h2>OPD</h2></div></header>
+          <div class="guide-chips"><span class="chip">Consult</span><span class="chip">Vitals</span><span class="chip">Animal bite</span><span class="chip">Refer</span></div>
+        </article>
+        <article class="guide-card dept-er">
+          <header><span class="dept-icon"><svg aria-hidden="true"><use href="#i-er"/></svg></span><div><h2>Emergency</h2></div></header>
+          <div class="guide-chips">
+            <span class="chip">Triage</span><span class="chip">Vitals</span><span class="chip">ER note</span><span class="chip">Disposition</span><span class="chip">Handoff</span>
+          </div>
+        </article>
+        <article class="guide-card dept-ward">
+          <header><span class="dept-icon"><svg aria-hidden="true"><use href="#i-bed"/></svg></span><div><h2>Ward</h2></div></header>
+          <div class="guide-chips">
+            <span class="chip">Bed</span><span class="chip">Care plan</span><span class="chip">Precautions</span><span class="chip">Medication</span><span class="chip">Coverage</span>
+          </div>
+        </article>
+        <article class="guide-card dept-or">
+          <header><span class="dept-icon"><svg aria-hidden="true"><use href="#i-activity"/></svg></span><div><h2>Operating Room</h2></div></header>
+          <div class="guide-chips"><span class="chip">Surgery</span><span class="chip">OB-GYNE delivery</span><span class="chip">Recovery</span></div>
+        </article>
+        <article class="guide-card dept-lab">
+          <header><span class="dept-icon"><svg aria-hidden="true"><use href="#i-flask"/></svg></span><div><h2>Laboratory</h2></div></header>
+          <div class="guide-chips"><span class="chip">Tests</span><span class="chip">Specimen</span><span class="chip">Result</span></div>
+        </article>
+        <article class="guide-card dept-pharmacy">
+          <header><span class="dept-icon"><svg aria-hidden="true"><use href="#i-pill"/></svg></span><div><h2>Pharmacy</h2></div></header>
+          <div class="guide-chips">
+            <span class="chip">Orders</span><span class="chip">Dispensing</span><span class="chip">Counseling</span><span class="chip">Charges</span>
+          </div>
+        </article>
+        <article class="guide-card dept-billing">
+          <header><span class="dept-icon"><svg aria-hidden="true"><use href="#i-wallet"/></svg></span><div><h2>Billing</h2></div></header>
+          <div class="guide-chips">
+            <span class="chip">Coverage</span><span class="chip">Charges</span><span class="chip">Deposits</span><span class="chip">Clearance</span>
+          </div>
+        </article>
+      </div>
+
+      <div class="guide-steps" aria-label="Basic workflow">
+        <div class="guide-step"><span class="guide-step-num">1</span><strong>Open a folder</strong></div>
+        <div class="guide-step"><span class="guide-step-num">2</span><strong>Open a patient file</strong></div>
+        <div class="guide-step"><span class="guide-step-num">3</span><strong>Send a request</strong></div>
+      </div>
+
+      <p class="inline-note"><svg aria-hidden="true"><use href="#i-info"/></svg> Access is shared while a request is open. Flow desk is view-only.</p>
+      <div class="safety-note">
+        <svg aria-hidden="true"><use href="#i-shield"/></svg>
+        <div>
+          <h2>Demo only</h2>
+          <p>Data stays in this browser. Never enter real patient information.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="shell footer-inner">
+      <p><strong>CareFlow</strong> · standalone demo · data stays in this browser · not a medical record.</p>
+    </div>
+  </footer>
+
+  <!-- ============================= DIALOGS ============================= -->
+  <dialog id="patientDialog" aria-labelledby="patientDialogTitle">
+    <form id="patientForm">
+      <div class="dialog-head">
+        <div>
+          <h2 id="patientDialogTitle">New patient</h2>
+        </div>
+        <button class="icon-btn" type="button" data-close-dialog aria-label="Close dialog"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="dialog-body">
+        <p class="form-note"><svg aria-hidden="true"><use href="#i-info"/></svg> Demo only · no real patient data.</p>
+        <div class="form-grid">
+          <div class="field full">
+            <label for="npName">Full name <span class="req">*</span></label>
+            <input id="npName" name="name" required maxlength="80" autocomplete="off" placeholder="Full name">
+          </div>
+          <div class="field">
+            <label for="npAge">Age</label>
+            <input id="npAge" name="age" type="number" min="0" max="120" inputmode="numeric" placeholder="Age">
+          </div>
+          <div class="field">
+            <label for="npSex">Sex</label>
+            <select id="npSex" name="sex">
+              <option value="F">Female</option>
+              <option value="M">Male</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="npStage">Starting department</label>
+            <select id="npStage" name="stage">
+              <option value="opd">OPD</option>
+              <option value="er">Emergency (ER)</option>
+              <option value="ward">Ward</option>
+              <option value="or">Operating Room</option>
+              <option value="lab">Laboratory</option>
+              <option value="pharmacy">Pharmacy</option>
+              <option value="billing">Billing</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="npPriority">Priority</label>
+            <select id="npPriority" name="priority">
+              <option value="p3">P3 — stable</option>
+              <option value="p2" selected>P2 — urgent</option>
+              <option value="p1">P1 — critical</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label for="npComplaint">Reason for visit</label>
+            <input id="npComplaint" name="complaint" maxlength="140" autocomplete="off" placeholder="Chief complaint">
+          </div>
+          <div class="field full">
+            <label for="npAllergies">Allergies</label>
+            <input id="npAllergies" name="allergies" maxlength="120" autocomplete="off" placeholder="e.g. Penicillin">
+          </div>
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <button class="btn btn-ghost" type="button" data-close-dialog>Cancel</button>
+        <button class="btn btn-primary" type="submit"><svg aria-hidden="true"><use href="#i-plus"/></svg> Add patient</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="requestDialog" aria-labelledby="requestDialogTitle">
+    <form id="requestForm">
+      <div class="dialog-head">
+        <div>
+          <h2 id="requestDialogTitle">New request</h2>
+        </div>
+        <button class="icon-btn" type="button" data-close-dialog aria-label="Close dialog"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="dialog-body">
+        <div class="form-grid">
+          <div class="field full">
+            <label for="rqPatient">Patient <span class="req">*</span></label>
+            <select id="rqPatient" name="patient" required></select>
+          </div>
+          <div class="field" id="rqFromField" hidden>
+            <label for="rqFrom">From department</label>
+            <select id="rqFrom" name="from"></select>
+          </div>
+          <div class="field" id="rqFromStatic">
+            <span class="field-label">From department</span>
+            <p class="static-value" id="rqFromLabel">Emergency</p>
+          </div>
+          <div class="field">
+            <label for="rqTo">To department <span class="req">*</span></label>
+            <select id="rqTo" name="to" required></select>
+          </div>
+          <div class="field">
+            <label for="rqType">Request type</label>
+            <select id="rqType" name="type"></select>
+          </div>
+          <div class="field">
+            <label for="rqPriority">Priority</label>
+            <select id="rqPriority" name="priority">
+              <option value="routine" selected>Routine</option>
+              <option value="urgent">Urgent</option>
+              <option value="stat">STAT</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label for="rqNote">What do you need? <span class="req">*</span></label>
+            <textarea id="rqNote" name="note" rows="3" required maxlength="400" placeholder="What is needed?"></textarea>
+          </div>
+          <div class="field full">
+            <span class="field-label">Image or file</span>
+            <div class="attach-actions">
+              <button class="btn btn-secondary btn-sm" type="button" id="rqCameraBtn">
+                <svg aria-hidden="true"><use href="#i-camera"/></svg> Camera
+              </button>
+              <button class="btn btn-secondary btn-sm" type="button" id="rqFileBtn">
+                <svg aria-hidden="true"><use href="#i-paperclip"/></svg> Files / gallery
+              </button>
+              <span class="hint" id="rqAttachHint">Up to 3 files · 600 KB each</span>
+            </div>
+            <input id="rqCameraInput" type="file" accept="image/*" capture="environment" hidden>
+            <input id="rqFileInput" type="file" multiple hidden>
+            <div class="attach-list" id="rqAttachList" hidden></div>
+            <p class="form-error" id="rqAttachError" role="alert" hidden></p>
+          </div>
+        </div>
+        <p class="form-error" id="requestError" role="alert" hidden></p>
+      </div>
+      <div class="dialog-foot">
+        <button class="btn btn-ghost" type="button" data-close-dialog>Cancel</button>
+        <button class="btn btn-primary" type="submit"><svg aria-hidden="true"><use href="#i-send"/></svg> Send request</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="attachmentDialog" class="attachment-dialog" aria-labelledby="attachmentTitle">
+    <div class="dialog-head">
+      <div>
+        <h2 id="attachmentTitle">Attachment</h2>
+        <p class="dialog-sub" id="attachmentSub"></p>
+      </div>
+      <button class="icon-btn" type="button" data-close-dialog aria-label="Close attachment"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="dialog-body attachment-viewer" id="attachmentViewer"></div>
+    <div class="dialog-foot">
+      <a class="btn btn-primary" id="attachmentDownload" href="#" download>
+        <svg aria-hidden="true"><use href="#i-download"/></svg> Download
+      </a>
+      <button class="btn btn-ghost" type="button" data-close-dialog>Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="cameraDialog" class="camera-dialog" aria-labelledby="cameraTitle">
+    <div class="dialog-head">
+      <div>
+        <h2 id="cameraTitle">Camera</h2>
+        <p class="dialog-sub" id="cameraSub">Take a photo to attach to the request.</p>
+      </div>
+      <button class="icon-btn" type="button" data-close-dialog aria-label="Close camera"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="dialog-body camera-body">
+      <video id="cameraVideo" autoplay playsinline muted></video>
+      <p class="form-error" id="cameraError" role="alert" hidden></p>
+      <canvas id="cameraCanvas" hidden></canvas>
+    </div>
+    <div class="dialog-foot">
+      <button class="btn btn-ghost" type="button" data-close-dialog>Cancel</button>
+      <button class="btn btn-primary" type="button" id="cameraCaptureBtn">
+        <svg aria-hidden="true"><use href="#i-camera"/></svg> Capture photo
+      </button>
+    </div>
+  </dialog>
+
+  <dialog id="moveDialog" aria-labelledby="moveDialogTitle">
+    <form id="moveForm">
+      <div class="dialog-head">
+        <div>
+          <h2 id="moveDialogTitle">Move patient</h2>
+        </div>
+        <button class="icon-btn" type="button" data-close-dialog aria-label="Close dialog"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="dialog-body">
+        <p class="move-patient" id="movePatientName"></p>
+        <p class="form-note"><svg aria-hidden="true"><use href="#i-info"/></svg> Moving notifies the receiving department.</p>
+        <div class="form-grid">
+          <div class="field full">
+            <label for="mvStage">Move to <span class="req">*</span></label>
+            <select id="mvStage" name="stage" required></select>
+          </div>
+          <div class="field full">
+            <label for="mvReason">Handoff note</label>
+            <textarea id="mvReason" name="reason" rows="3" maxlength="300" placeholder="What should the receiving department know or do first?"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <button class="btn btn-ghost" type="button" data-close-dialog>Cancel</button>
+        <button class="btn btn-primary" type="submit"><svg aria-hidden="true"><use href="#i-arrow-right"/></svg> Move &amp; hand off</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="notifDialog" aria-labelledby="notifTitle">
+    <div class="dialog-head">
+      <div>
+        <h2 id="notifTitle">Notifications</h2>
+        <p class="dialog-sub" id="notifSub">For Emergency</p>
+      </div>
+      <button class="icon-btn" type="button" data-close-dialog aria-label="Close dialog"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="dialog-body">
+      <div class="notif-list" id="notifList"></div>
+    </div>
+    <div class="dialog-foot">
+      <button class="btn btn-ghost" type="button" id="notifMarkAll">Mark all read</button>
+      <button class="btn btn-primary" type="button" data-close-dialog>Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="folderDialog" aria-labelledby="folderTitle">
+    <div class="dialog-head">
+      <div>
+        <h2 id="folderTitle">Ward patient files</h2>
+        <p class="dialog-sub" id="folderSub"></p>
+      </div>
+      <button class="icon-btn" type="button" data-close-dialog aria-label="Close dialog"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="dialog-body">
+      <div class="folder-list" id="folderList"></div>
+    </div>
+    <div class="dialog-foot">
+      <button class="btn btn-primary" type="button" data-close-dialog>Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="patientInfoDialog" aria-labelledby="patientInfoTitle">
+    <form id="patientInfoForm">
+      <div class="dialog-head">
+        <div>
+          <h2 id="patientInfoTitle">Patient information</h2>
+          <p class="dialog-sub">Shared across every department</p>
+        </div>
+        <button class="icon-btn" type="button" data-close-dialog aria-label="Close dialog"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="dialog-body">
+        <p class="form-note"><svg aria-hidden="true"><use href="#i-info"/></svg> MRN <b id="piMrn"></b> · shared record</p>
+        <div class="form-grid">
+          <div class="field full">
+            <label for="piName">Full name <span class="req">*</span></label>
+            <input id="piName" name="name" required maxlength="80" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="piAge">Age</label>
+            <input id="piAge" name="age" type="number" min="0" max="120" inputmode="numeric">
+          </div>
+          <div class="field">
+            <label for="piSex">Sex</label>
+            <select id="piSex" name="sex">
+              <option value="F">Female</option>
+              <option value="M">Male</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="piPriority">Priority</label>
+            <select id="piPriority" name="priority">
+              <option value="p1">P1 — critical</option>
+              <option value="p2">P2 — urgent</option>
+              <option value="p3">P3 — stable</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label for="piComplaint">Reason for visit</label>
+            <input id="piComplaint" name="complaint" maxlength="140">
+          </div>
+          <div class="field full">
+            <label for="piAllergies">Allergies</label>
+            <input id="piAllergies" name="allergies" maxlength="120">
+          </div>
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <button class="btn btn-ghost" type="button" data-close-dialog>Cancel</button>
+        <button class="btn btn-primary" type="submit"><svg aria-hidden="true"><use href="#i-check"/></svg> Save changes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="deleteDialog" aria-labelledby="deleteDialogTitle">
+    <form id="deleteForm">
+      <div class="dialog-head">
+        <div>
+          <h2 id="deleteDialogTitle">Move patient to Trash</h2>
+        </div>
+        <button class="icon-btn" type="button" data-close-dialog aria-label="Close dialog"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="dialog-body">
+        <p class="move-patient" id="deletePatientName"></p>
+        <div class="delete-warning">
+          <svg aria-hidden="true"><use href="#i-info"/></svg>
+          <div>
+            <strong>Trash · 30 days</strong>
+            <p>Restore within 30 days.</p>
+          </div>
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <button class="btn btn-ghost" type="button" data-close-dialog>Cancel</button>
+        <button class="btn btn-danger" type="submit"><svg aria-hidden="true"><use href="#i-trash"/></svg> Move to Trash</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="trashDialog" aria-labelledby="trashTitle">
+    <div class="dialog-head">
+      <div>
+        <h2 id="trashTitle">Trash</h2>
+        <p class="dialog-sub" id="trashSub">Deleted patients · 30 days.</p>
+      </div>
+      <button class="icon-btn" type="button" data-close-dialog aria-label="Close dialog"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="dialog-body">
+      <div class="trash-list" id="trashList"></div>
+    </div>
+    <div class="dialog-foot">
+      <button class="btn btn-danger-soft push-left" type="button" id="emptyTrashBtn">Empty trash</button>
+      <button class="btn btn-primary" type="button" data-close-dialog>Close</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <button class="back-top" type="button" id="backTop" aria-label="Back to top">
+    <svg aria-hidden="true"><use href="#i-arrow-up"/></svg>
+  </button>
+
+  <script src="app.js"></script>
+</body>
+</html>
