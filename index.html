@@ -44,6 +44,7 @@
     <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10M12 14v2.5"/></symbol>
     <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l2.2-6 4.2 12 2.1-6H21"/></symbol>
     <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8Z"/></symbol>
+    <symbol id="i-venus" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M12 14v7M9 18h6"/></symbol>
     <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></symbol>
     <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="m20 11-8.5 8.5a4 4 0 0 1-5.7-5.7L14.7 5a2.7 2.7 0 0 1 3.8 3.8l-8.9 8.9a1.3 1.3 0 0 1-1.9-1.9l8.2-8.2"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 12l5 5 5-5M5 20h14"/></symbol>
@@ -213,7 +214,11 @@
         </article>
         <article class="guide-card dept-or">
           <header><span class="dept-icon"><svg aria-hidden="true"><use href="#i-activity"/></svg></span><div><h2>Operating Room</h2></div></header>
-          <div class="guide-chips"><span class="chip">Surgery</span><span class="chip">OB-GYNE delivery</span><span class="chip">Recovery</span></div>
+          <div class="guide-chips"><span class="chip">Surgery</span><span class="chip">Recovery</span><span class="chip">Procedure</span></div>
+        </article>
+        <article class="guide-card dept-obgyn">
+          <header><span class="dept-icon"><svg aria-hidden="true"><use href="#i-venus"/></svg></span><div><h2>OB-GYNE</h2></div></header>
+          <div class="guide-chips"><span class="chip">Prenatal</span><span class="chip">Labor</span><span class="chip">Delivery</span><span class="chip">Postpartum</span><span class="chip">Gyne</span></div>
         </article>
         <article class="guide-card dept-lab">
           <header><span class="dept-icon"><svg aria-hidden="true"><use href="#i-flask"/></svg></span><div><h2>Laboratory</h2></div></header>
@@ -291,6 +296,7 @@
               <option value="er">Emergency (ER)</option>
               <option value="ward">Ward</option>
               <option value="or">Operating Room</option>
+              <option value="obgyn">OB-GYNE</option>
               <option value="lab">Laboratory</option>
               <option value="pharmacy">Pharmacy</option>
               <option value="billing">Billing</option>

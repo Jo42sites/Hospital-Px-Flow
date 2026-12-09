@@ -16,6 +16,7 @@
     opd: { key: 'opd', name: 'OPD', short: 'OPD', icon: 'i-stethoscope', desc: 'Consult, screen, refer' },
     er: { key: 'er', name: 'Emergency', short: 'ER', icon: 'i-er', desc: 'Triage, stabilize, decide' },
     or: { key: 'or', name: 'Operating Room', short: 'OR', icon: 'i-activity', desc: 'Prepare, operate, recover' },
+    obgyn: { key: 'obgyn', name: 'OB-GYNE', short: 'OB-GYNE', icon: 'i-venus', desc: 'Prenatal, labor, delivery, gyne' },
     lab: { key: 'lab', name: 'Laboratory', short: 'Lab', icon: 'i-flask', desc: 'Collect, process, result' },
     ward: { key: 'ward', name: 'Ward', short: 'Ward', icon: 'i-bed', desc: 'Admit, plan, reassess' },
     pharmacy: { key: 'pharmacy', name: 'Pharmacy', short: 'Pharmacy', icon: 'i-pill', desc: 'Review, prepare, dispense' },
@@ -23,17 +24,17 @@
   };
   var FLOW = { key: 'flow', name: 'Flow desk', short: 'Flow desk', icon: 'i-flow', desc: 'Oversee every handoff' };
   var ROLES = {
-    opd: DEPTS.opd, er: DEPTS.er, or: DEPTS.or, lab: DEPTS.lab,
+    opd: DEPTS.opd, er: DEPTS.er, or: DEPTS.or, obgyn: DEPTS.obgyn, lab: DEPTS.lab,
     ward: DEPTS.ward, pharmacy: DEPTS.pharmacy, billing: DEPTS.billing, flow: FLOW
   };
   var STAGES = {
-    opd: DEPTS.opd, er: DEPTS.er, or: DEPTS.or, lab: DEPTS.lab,
+    opd: DEPTS.opd, er: DEPTS.er, or: DEPTS.or, obgyn: DEPTS.obgyn, lab: DEPTS.lab,
     ward: DEPTS.ward, pharmacy: DEPTS.pharmacy, billing: DEPTS.billing,
     discharged: { key: 'discharged', name: 'Discharged', short: 'Discharged', icon: 'i-check', desc: 'Visit complete' },
     transferred: { key: 'transferred', name: 'Transferred', short: 'Transferred', icon: 'i-arrow-right', desc: 'Transferred to another facility' }
   };
-  var ORDER = ['opd', 'er', 'ward', 'or', 'lab', 'pharmacy', 'billing'];
-  var ROLE_ORDER = ['opd', 'er', 'ward', 'or', 'lab', 'pharmacy', 'billing', 'flow'];
+  var ORDER = ['opd', 'er', 'ward', 'or', 'obgyn', 'lab', 'pharmacy', 'billing'];
+  var ROLE_ORDER = ['opd', 'er', 'ward', 'or', 'obgyn', 'lab', 'pharmacy', 'billing', 'flow'];
 
   var PRIORITIES = {
     p1: { label: 'P1', full: 'P1 — critical', cls: 'p1' },
@@ -60,6 +61,7 @@
   };
   var VISIT_LABELS = { consultation: 'Consultation', followup: 'Follow-up', animal: 'Animal bite' };
   var CASE_LABELS = { surgery: 'Surgery', delivery: 'OB-GYNE delivery', other: 'OR case' };
+  var OBGYN_CASE_LABELS = { prenatal: 'Prenatal', labor: 'Labor', delivery: 'Delivery', postpartum: 'Postpartum', gyne: 'Gynecologic' };
   var ER_DISPOSITIONS = { undecided: 'Undecided', admit: 'Admit to ward', discharge: 'Treat and discharge', transfer: 'Transfer' };
   var OPD_DISPOSITIONS = { close: 'Close visit', admit: 'Admit', refer: 'Refer', transfer: 'Transfer' };
   var STAGE_INFO = {
@@ -72,8 +74,12 @@
       next: 'Admit, discharge, or transfer.'
     },
     or: {
-      desc: 'Surgical and obstetric procedures.',
+      desc: 'Surgical procedures and recovery.',
       next: 'Prepare, operate, recover.'
+    },
+    obgyn: {
+      desc: 'Prenatal care, labor, delivery, postpartum, and gynecologic care.',
+      next: 'Assess, monitor, deliver, or refer.'
     },
     lab: {
       desc: 'Specimen collection and diagnostic results.',
@@ -114,7 +120,7 @@
     billing: ['Coverage details are shared with the requesting department.', 'Balance is calculated from running charges minus deposits.', 'Clearance status tells the team whether discharge can proceed.']
   };
   var NEXT_DEPT = {
-    opd: 'ward', er: 'ward', or: 'ward', lab: 'ward',
+    opd: 'ward', er: 'ward', or: 'ward', obgyn: 'ward', lab: 'ward',
     ward: 'pharmacy', pharmacy: 'billing', billing: 'discharged'
   };
   var ACTOR_VERB = { accept: 'accepted', decline: 'declined', done: 'completed', cancel: 'cancelled' };
@@ -242,11 +248,12 @@
       opd: { visitType: 'consultation', clinician: '', bp: '', hr: '', temp: '', spo2: '', note: '', disposition: 'close', updatedAt: null },
       er: { triage: fields.priority || 'p3', clinician: '', bp: '', hr: '', rr: '', temp: '', spo2: '', note: '', disposition: 'undecided', animalBite: false, updatedAt: null },
       or: { caseType: 'surgery', procedure: '', surgeon: '', room: '', anesthesia: '', status: 'Scheduled', note: '', updatedAt: null },
+      obgyn: { caseType: 'prenatal', status: 'Stable', gravida: '', para: '', edc: '', clinician: '', babyOutcome: '', note: '', updatedAt: null },
       lab: { tests: '', specimen: '', requestedBy: '', status: 'Requested', note: '', updatedAt: null },
       ward: { bed: '', consultant: '', diagnosis: '', allergies: fields.allergies || '', note: '', precautions: [], erImport: '', erImportedAt: null, updatedAt: null },
       pharmacy: { orders: '', status: 'Pending review', note: '', updatedAt: null },
       billing: { coverage: 'Self-pay', philhealth: '', hmo: '', running: 0, deposit: 0, status: 'For review', note: '', updatedAt: null },
-      census: { opdAt: null, erAt: null, wardAt: null, orAt: null, labAt: null, pharmacyAt: null, billingAt: null, surgeryAt: null, deliveryAt: null, animalBiteAt: null, admittedAt: null, dischargedAt: null, transferredAt: null }
+      census: { opdAt: null, erAt: null, wardAt: null, orAt: null, obgynAt: null, labAt: null, pharmacyAt: null, billingAt: null, surgeryAt: null, deliveryAt: null, animalBiteAt: null, admittedAt: null, dischargedAt: null, transferredAt: null }
     };
     return p;
   }
@@ -270,6 +277,7 @@
       p.opd = p.opd || {};
       p.er = p.er || {};
       p.or = p.or || {};
+      p.obgyn = p.obgyn || {};
       p.lab = p.lab || {};
       p.ward = p.ward || {};
       p.pharmacy = p.pharmacy || {};
@@ -282,6 +290,7 @@
       if (p.stage === 'opd' && !p.census.opdAt) p.census.opdAt = since;
       if (p.stage === 'er' && !p.census.erAt) p.census.erAt = since;
       if (p.stage === 'or' && !p.census.orAt) p.census.orAt = since;
+      if (p.stage === 'obgyn' && !p.census.obgynAt) p.census.obgynAt = since;
       if (p.stage === 'lab' && !p.census.labAt) p.census.labAt = since;
       if (p.stage === 'ward') {
         if (!p.census.wardAt) p.census.wardAt = since;
@@ -829,7 +838,7 @@
   }
 
   var CENSUS_KEYS = {
-    opd: 'opdAt', er: 'erAt', ward: 'wardAt', or: 'orAt',
+    opd: 'opdAt', er: 'erAt', ward: 'wardAt', or: 'orAt', obgyn: 'obgynAt',
     lab: 'labAt', pharmacy: 'pharmacyAt', billing: 'billingAt'
   };
 
@@ -865,16 +874,18 @@
       { cls: 'er', icon: 'i-er', value: censusToday('erAt'), label: 'ER visits' },
       { cls: 'ward', icon: 'i-bed', value: censusToday('wardAt'), label: 'Ward served' },
       { cls: 'or', icon: 'i-activity', value: censusToday('orAt'), label: 'OR patients' },
+      { cls: 'obgyn', icon: 'i-venus', value: censusToday('obgynAt'), label: 'OB-GYNE served' },
       { cls: 'lab', icon: 'i-flask', value: censusToday('labAt'), label: 'Laboratory' },
       { cls: 'pharmacy', icon: 'i-pill', value: censusToday('pharmacyAt'), label: 'Pharmacy served' },
       { cls: 'billing', icon: 'i-wallet', value: censusToday('billingAt'), label: 'Billing served' },
       { cls: 'or', icon: 'i-activity', value: censusToday('surgeryAt'), label: 'Surgery operations' },
-      { cls: 'or', icon: 'i-heart', value: censusToday('deliveryAt'), label: 'OB-GYNE deliveries' },
+      { cls: 'obgyn', icon: 'i-heart', value: censusToday('deliveryAt'), label: 'OB-GYNE deliveries' },
       { cls: 'animal', icon: 'i-alert', value: censusToday('animalBiteAt'), label: 'Animal bites' },
       { cls: 'admission', icon: 'i-plus', value: censusToday('admittedAt'), label: 'Total admissions' },
       { cls: 'discharge', icon: 'i-check', value: censusToday('dischargedAt'), label: 'Discharges' },
-      { cls: 'served wide', icon: 'i-users', value: totalServed, label: 'Total patients served' },
-      { cls: 'inpatient wide', icon: 'i-users', value: inpatients, label: 'Total in-patients' }
+      { cls: 'transfer', icon: 'i-arrow-right', value: censusToday('transferredAt'), label: 'Transfers' },
+      { cls: 'served', icon: 'i-users', value: totalServed, label: 'Total patients served' },
+      { cls: 'inpatient', icon: 'i-users', value: inpatients, label: 'Total in-patients' }
     ];
     target.innerHTML = tiles.map(function (tile) {
       return '<article class="census-tile ' + tile.cls + '">' +
@@ -1273,6 +1284,9 @@
     } else if (dept === 'or') {
       title = data.caseType === 'delivery' ? 'Delivery' : data.caseType === 'surgery' ? 'Surgery' : 'OR case';
       sub = data.procedure || data.surgeon || '';
+    } else if (dept === 'obgyn') {
+      title = (OBGYN_CASE_LABELS[data.caseType] || 'OB-GYNE') + (data.status ? ' · ' + data.status : '');
+      sub = data.clinician || data.babyOutcome || '';
     } else if (dept === 'lab') {
       title = data.status || 'No request';
       var testCount = String(data.tests || '').split('\n').filter(function (line) { return line.trim(); }).length;
@@ -1294,6 +1308,7 @@
     var opd = p.opd || {};
     var er = p.er || {};
     var or = p.or || {};
+    var obgyn = p.obgyn || {};
     var lab = p.lab || {};
     var ward = p.ward || {};
     var billing = p.billing || {};
@@ -1304,6 +1319,11 @@
     if (p.stage === 'or') {
       return (or.caseType === 'delivery' ? 'Delivery' : or.caseType === 'surgery' ? 'Surgery' : 'OR case') +
         (or.procedure ? ' · ' + or.procedure : '');
+    }
+    if (p.stage === 'obgyn') {
+      return (OBGYN_CASE_LABELS[obgyn.caseType] || 'OB-GYNE') +
+        (obgyn.status ? ' · ' + obgyn.status : '') +
+        (obgyn.clinician ? ' · ' + obgyn.clinician : '');
     }
     if (p.stage === 'lab') {
       var testLines = String(lab.tests || '').split('\n').filter(function (line) { return line.trim(); }).length;
@@ -1421,6 +1441,7 @@
       { key: 'er', label: 'ER', icon: 'i-er' },
       { key: 'ward', label: 'Ward', icon: 'i-bed' },
       { key: 'or', label: 'OR', icon: 'i-activity' },
+      { key: 'obgyn', label: 'OB-GYNE', icon: 'i-venus' },
       { key: 'lab', label: 'Lab', icon: 'i-flask' },
       { key: 'pharmacy', label: 'Pharmacy', icon: 'i-pill' },
       { key: 'billing', label: 'Billing', icon: 'i-wallet' },
@@ -1669,6 +1690,52 @@
     '</div>';
   }
 
+  function obgynForm(p) {
+    var editable = canEdit('obgyn');
+    var dis = editable ? '' : ' disabled';
+    var data = p.obgyn || {};
+    return '<div class="record-layout">' +
+      '<section class="record-card">' + recordHeader(p, 'obgyn') +
+        '<div class="record-body">' +
+          readonlyNote('obgyn', editable) +
+          '<form data-dept-form="obgyn">' +
+            '<div class="form-grid">' +
+              '<div class="field"><label for="obgynCaseType">Case type</label>' +
+                '<select id="obgynCaseType" name="caseType"' + dis + '>' +
+                  options([
+                    ['prenatal', 'Prenatal'], ['labor', 'Labor'], ['delivery', 'Delivery'],
+                    ['postpartum', 'Postpartum'], ['gyne', 'Gynecologic']
+                  ], data.caseType || 'prenatal') +
+                '</select></div>' +
+              '<div class="field"><label for="obgynStatus">Status</label>' +
+                '<select id="obgynStatus" name="status"' + dis + '>' +
+                  options([
+                    ['Stable', 'Stable'], ['Monitoring', 'Monitoring'], ['In labor', 'In labor'],
+                    ['Delivered', 'Delivered'], ['Postpartum', 'Postpartum']
+                  ], data.status || 'Stable') +
+                '</select></div>' +
+              '<div class="field"><label for="obgynGravida">Gravida</label>' +
+                '<input id="obgynGravida" name="gravida" maxlength="12" value="' + esc(data.gravida || '') + '" placeholder="e.g. G2"' + dis + '></div>' +
+              '<div class="field"><label for="obgynPara">Para</label>' +
+                '<input id="obgynPara" name="para" maxlength="12" value="' + esc(data.para || '') + '" placeholder="e.g. P1"' + dis + '></div>' +
+              '<div class="field"><label for="obgynEdc">EDC</label>' +
+                '<input id="obgynEdc" name="edc" type="date" value="' + esc(data.edc || '') + '"' + dis + '></div>' +
+              '<div class="field"><label for="obgynClinician">Clinician</label>' +
+                '<input id="obgynClinician" name="clinician" maxlength="80" value="' + esc(data.clinician || '') + '" placeholder="Obstetrician / gynecologist"' + dis + '></div>' +
+              '<div class="field full"><label for="obgynBaby">Baby / outcome</label>' +
+                '<input id="obgynBaby" name="babyOutcome" maxlength="120" value="' + esc(data.babyOutcome || '') + '" placeholder="e.g. Live birth · APGAR 9/10"' + dis + '></div>' +
+              '<div class="field full"><label for="obgynNote">OB-GYNE note</label>' +
+                '<textarea id="obgynNote" name="note" rows="4" maxlength="800" placeholder="Assessment, labor progress, delivery, or gyne plan"' + dis + '>' + esc(data.note || '') + '</textarea></div>' +
+            '</div>' +
+            '<div class="form-actions">' +
+              '<button class="btn btn-success" type="submit"' + (editable ? '' : ' disabled') + '>' + deptIcon('i-check') + 'Save OB-GYNE record</button>' +
+            '</div>' +
+          '</form>' +
+        '</div>' +
+      '</section>' +
+    '</div>';
+  }
+
   function labForm(p) {
     var editable = canEdit('lab');
     var dis = editable ? '' : ' disabled';
@@ -1877,7 +1944,7 @@
       return;
     }
     chartPatientId = p.id;
-    if (['overview', 'opd', 'er', 'or', 'lab', 'ward', 'pharmacy', 'billing', 'requests', 'activity'].indexOf(chartTab) === -1) {
+    if (['overview', 'opd', 'er', 'or', 'obgyn', 'lab', 'ward', 'pharmacy', 'billing', 'requests', 'activity'].indexOf(chartTab) === -1) {
       chartTab = 'overview';
     }
 
@@ -1886,6 +1953,7 @@
     else if (chartTab === 'opd') panel = opdForm(p);
     else if (chartTab === 'er') panel = erForm(p);
     else if (chartTab === 'or') panel = orForm(p);
+    else if (chartTab === 'obgyn') panel = obgynForm(p);
     else if (chartTab === 'lab') panel = labForm(p);
     else if (chartTab === 'ward') panel = wardForm(p);
     else if (chartTab === 'pharmacy') panel = pharmacyForm(p);
@@ -2329,7 +2397,7 @@
     var id = 'pt_' + (++state.seq.patient);
     var mrn = 'MRN-' + (state.seq.mrn++);
     var created = nowIso();
-    var locations = { opd: 'OPD', er: 'ER · Triage', or: 'OR', lab: 'Laboratory', ward: 'Ward', pharmacy: 'Pharmacy', billing: 'Billing' };
+    var locations = { opd: 'OPD', er: 'ER · Triage', or: 'OR', obgyn: 'OB-GYNE', lab: 'Laboratory', ward: 'Ward', pharmacy: 'Pharmacy', billing: 'Billing' };
     var patient = blankPatient({
       id: id,
       mrn: mrn,
@@ -2467,6 +2535,23 @@
       if (caseType === 'delivery') p.census.deliveryAt = stamp;
       logActivity(p.id, 'or', 'OR record saved — ' + (CASE_LABELS[caseType] || 'OR case') + ' · ' +
         p.or.status + (p.or.procedure ? ' · ' + p.or.procedure : '') + '.');
+    } else if (dept === 'obgyn') {
+      var obgynCaseType = String(fd.get('caseType') || 'prenatal');
+      p.obgyn = {
+        caseType: obgynCaseType,
+        status: String(fd.get('status') || 'Stable'),
+        gravida: String(fd.get('gravida') || '').trim(),
+        para: String(fd.get('para') || '').trim(),
+        edc: String(fd.get('edc') || '').trim(),
+        clinician: String(fd.get('clinician') || '').trim(),
+        babyOutcome: String(fd.get('babyOutcome') || '').trim(),
+        note: String(fd.get('note') || '').trim(),
+        updatedAt: stamp
+      };
+      markDeptCensus(p, 'obgyn', stamp);
+      if (obgynCaseType === 'delivery' || p.obgyn.status === 'Delivered') p.census.deliveryAt = stamp;
+      logActivity(p.id, 'obgyn', 'OB-GYNE record saved — ' + (OBGYN_CASE_LABELS[obgynCaseType] || 'OB-GYNE') + ' · ' +
+        p.obgyn.status + (p.obgyn.clinician ? ' · ' + p.obgyn.clinician : '') + '.');
     } else if (dept === 'lab') {
       p.lab = {
         tests: String(fd.get('tests') || '').trim(),
@@ -2651,6 +2736,7 @@
       if (destination === 'opd') p.location = 'OPD';
       if (destination === 'er') p.location = 'ER · Triage';
       if (destination === 'or') p.location = 'OR';
+      if (destination === 'obgyn') p.location = 'OB-GYNE';
       if (destination === 'lab') p.location = 'Laboratory';
       if (destination === 'ward') p.location = p.ward && p.ward.bed ? 'Ward · ' + p.ward.bed : 'Ward';
       if (destination === 'pharmacy' && !p.location) p.location = 'Pharmacy';

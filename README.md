@@ -1,7 +1,7 @@
 # CareFlow
 
 A standalone, browser-only demo of coordinated hospital patient flow across
-**OPD, Emergency (ER), Ward, Operating Room (OR), Laboratory, Pharmacy, and Billing**.
+**OPD, Emergency (ER), Ward, Operating Room (OR), OB-GYNE, Laboratory, Pharmacy, and Billing**.
 
 CareFlow is a standalone project. It shares no branding, links, styles, or data
 with the Dialysis Companion site.
@@ -33,7 +33,8 @@ Each department works from the same patient thread:
 | **OPD** | Visit type, clinician, vitals, consult note, disposition | Handoff to Ward, laboratory or imaging, coverage check to Billing |
 | **ER** | Triage, bay, clinician, vitals, ER note, disposition, animal-bite flag | Handoff to Ward, STAT medication to Pharmacy, coverage check to Billing |
 | **Ward** | Bed, consultant, diagnosis, allergies, precautions, care plan | Medication orders to Pharmacy, LOA verification to Billing, document follow-up |
-| **OR** | Case type (surgery or OB-GYNE delivery), procedure, surgeon, room, anesthesia, status | Handoff to Ward, laboratory, medication to Pharmacy |
+| **OR** | Case type, procedure, surgeon, room, anesthesia, status | Handoff to Ward, laboratory, medication to Pharmacy |
+| **OB-GYNE** | Case type, status, gravida/para, EDC, clinician, baby outcome, note | Handoff to Ward, laboratory, medication to Pharmacy |
 | **Laboratory** | Tests, specimen, requesting department, status, result note | Result clarification, handoff back to the requesting department |
 | **Pharmacy** | Medication list, dispensing status, counseling note | Posted charges to Billing, order clarification to Ward/ER |
 | **Billing** | Coverage, PhilHealth/HMO references, charges, deposits, clearance | Missing documents, itemized pharmacy charges, discharge clearance, transfer clearance |
@@ -48,13 +49,14 @@ Also included:
   request shared for that patient. Restricted rows still appear in the folder
   list but show no clinical summary. Registering a patient returns to the board
   instead of automatically opening the record.
-- **Patient chart** — tabbed records for OPD, ER, OR, Laboratory, Ward,
-  Pharmacy, and Billing, plus a consolidated overview, request history, and
-  activity trail.
+- **Patient chart** — tabbed records for OPD, ER, Ward, OR, OB-GYNE,
+  Laboratory, Pharmacy, and Billing, plus a consolidated overview, request
+  history, and activity trail.
 - **Daily census** — the Flow desk sees today's tally of patients served by OPD,
-  ER, Ward, OR, Laboratory, Pharmacy, and Billing, plus surgery operations,
-  OB-GYNE deliveries, animal-bite patients, total admissions, discharges, total
-  patients served, and total in-patients. A department is counted automatically
+  ER, Ward, OR, OB-GYNE, Laboratory, Pharmacy, and Billing, plus surgery
+  operations, OB-GYNE deliveries, animal-bite patients, total admissions,
+  discharges, transfers, total patients served, and total in-patients. A
+  department is counted automatically
   when a patient is added there, moved there, has its record saved, or marks a
   request for that department as done. In-patients are patients who have been
   cared for by Ward and have not yet been discharged or transferred, including
@@ -151,11 +153,11 @@ State is stored under `careflow-demo-v1`:
     stage, priority, location, flags,
     createdAt, stageSince, updatedAt,
     lastTransfer: { from, to, at },
-    opd, er, or, lab, ward, pharmacy, billing,
+    opd, er, or, obgyn, lab, ward, pharmacy, billing,
     er.animalBite,
     ward.erImport, ward.erImportedAt,
     census: {
-      opdAt, erAt, wardAt, orAt, labAt, pharmacyAt, billingAt,
+      opdAt, erAt, wardAt, orAt, obgynAt, labAt, pharmacyAt, billingAt,
       surgeryAt, deliveryAt, animalBiteAt, admittedAt, dischargedAt,
       transferredAt
     }
