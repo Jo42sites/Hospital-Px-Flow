@@ -60,7 +60,8 @@ Also included:
   when a patient is added there, moved there, has its record saved, or marks a
   request for that department as done. In-patients are patients who have been
   cared for by Ward and have not yet been discharged or transferred, including
-  those now in Pharmacy or Billing. Departments do not see the census.
+  patients admitted on previous days and those now in Pharmacy or Billing.
+  Departments do not see the census.
 - **Per-patient activity trail** — every patient action is recorded against that
   patient: registration, department record saves, transfers, requests and their
   responses, discharges, transfers, information edits, and Trash moves or restores.

@@ -468,6 +468,9 @@
   function isClosedStage(stage) {
     return stage === 'discharged' || stage === 'transferred';
   }
+  function isInpatient(p) {
+    return !!(p && p.census && p.census.admittedAt && !isClosedStage(p.stage));
+  }
   function canMove(p) {
     return p && !isClosedStage(p.stage) && role === p.stage;
   }
@@ -861,9 +864,7 @@
         '<h2>Flow desk only</h2><p>Switch to the Flow desk role to view the daily census.</p></div>';
       return;
     }
-    var inpatients = state.patients.filter(function (p) {
-      return p.census && p.census.admittedAt && !isClosedStage(p.stage);
-    }).length;
+    var inpatients = state.patients.filter(isInpatient).length;
     var totalServed = state.patients.filter(function (p) {
       return p.census && Object.keys(CENSUS_KEYS).some(function (dept) {
         return isToday(p.census[CENSUS_KEYS[dept]]);
