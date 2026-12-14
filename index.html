@@ -24,6 +24,23 @@
       <p class="auth-error" id="loginError" role="alert" hidden></p>
       <button class="btn btn-primary auth-submit" type="submit" id="loginSubmit">Sign in</button>
       <p class="auth-note">Use the shared account assigned to your department.</p>
+      <p class="auth-switch"><button type="button" id="showRegisterBtn">Register a hospital</button></p>
+    </form>
+
+    <form class="auth-card" id="registerHospitalForm" hidden>
+      <span class="brand-mark auth-mark" aria-hidden="true"><svg><use href="#i-logo"/></svg></span>
+      <h1>Register hospital</h1>
+      <p class="auth-sub">Creates the hospital workspace and its main Flow desk account.</p>
+      <label for="registerHospitalName">Hospital name</label>
+      <input id="registerHospitalName" type="text" maxlength="120" required placeholder="Hospital name">
+      <label for="registerEmail">Main Flow desk email</label>
+      <input id="registerEmail" type="email" autocomplete="username" required placeholder="flow@hospital.com">
+      <label for="registerPassword">Password</label>
+      <input id="registerPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters">
+      <p class="auth-note" id="registerStatus" hidden></p>
+      <p class="auth-error" id="registerError" role="alert" hidden></p>
+      <button class="btn btn-primary auth-submit" type="submit" id="registerSubmit">Create hospital</button>
+      <p class="auth-switch"><button type="button" id="showLoginBtn">Back to sign in</button></p>
     </form>
   </div>
 
@@ -201,7 +218,7 @@
         </div>
       </div>
       <div class="census-grid" id="censusGrid"></div>
-      <p class="inline-note"><svg aria-hidden="true"><use href="#i-info"/></svg> Flow desk view only · daily tally · in-patients include previous-day admissions still in the hospital.</p>
+      <p class="inline-note"><svg aria-hidden="true"><use href="#i-info"/></svg> Hospital-wide daily tally · in-patients include previous-day admissions still in the hospital.</p>
     </section>
 
     <!-- ============================= GUIDE ============================= -->
@@ -612,17 +629,7 @@
     </div>
   </dialog>
 
-  <div class="notification-pop" id="notificationPop" role="status" aria-live="assertive" hidden>
-    <span class="notification-pop-icon"><svg aria-hidden="true"><use href="#i-bell"/></svg></span>
-    <div class="notification-pop-copy">
-      <strong id="notificationPopTitle">New notification</strong>
-      <p id="notificationPopText"></p>
-    </div>
-    <button class="btn btn-primary btn-sm" type="button" id="notificationPopOpen">Open</button>
-    <button class="icon-btn notification-pop-close" type="button" id="notificationPopClose" aria-label="Dismiss notification">
-      <svg aria-hidden="true"><use href="#i-close"/></svg>
-    </button>
-  </div>
+  <div class="notification-stack" id="notificationStack" role="status" aria-live="assertive" hidden></div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <button class="back-top" type="button" id="backTop" aria-label="Back to top">
@@ -630,6 +637,6 @@
   </button>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=20261214b"></script>
+  <script src="app.js?v=20261214e"></script>
 </body>
 </html>

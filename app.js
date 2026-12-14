@@ -9,7 +9,6 @@
   var ROLE_KEY = 'careflow-role';
   var SUPABASE_URL = 'https://ajwlfuaiuihnlyfjmqfw.supabase.co';
   var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFqd2xmdWFpdWlobmx5ZmptcWZ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyNDkzMTAsImV4cCI6MjExMjgyNTMxMH0.Q4COKeTo703zQLfbvBizwDs3rZ5kErH2njXvfahmDbg';
-  var WORKSPACE_ID = 'hospital-px-flow';
   var VERSION = 2;
   var TRASH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
   var MAX_REQUEST_ATTACHMENTS = 3;
@@ -416,12 +415,12 @@
   var role = 'admitting';
   var currentProfile = null;
   var currentUserEmail = '';
+  var currentHospitalId = null;
   var remoteReady = false;
   var saveTimer = null;
   var workspaceChannel = null;
-  var seenNotificationIds = {};
-  var notificationPopId = null;
-  var notificationPopTimer = null;
+  var dismissedNotificationIds = {};
+  var renderedNotificationIds = {};
   var audioContext = null;
 
   var currentRoute = { view: 'board' };
@@ -442,16 +441,75 @@
   /* ------------------------------------------------------------
      Persistence + small helpers
      ------------------------------------------------------------ */
+  function mergeById(localList, remoteList, timestampKey) {
+    var remote = {};
+    (remoteList || []).forEach(function (item) { if (item && item.id) remote[item.id] = item; });
+    var seen = {};
+    var merged = (localList || []).map(function (item) {
+      if (!item || !item.id) return item;
+      seen[item.id] = true;
+      var other = remote[item.id];
+      if (!other) return item;
+      var localTime = new Date(item[timestampKey] || item.at || item.createdAt || 0).getTime();
+      var remoteTime = new Date(other[timestampKey] || other.at || other.createdAt || 0).getTime();
+      return remoteTime > localTime ? other : item;
+    });
+    (remoteList || []).forEach(function (item) {
+      if (item && item.id && !seen[item.id]) merged.push(item);
+    });
+    return merged;
+  }
+
+  function mergeWorkspace(localState, remoteState) {
+    var merged = JSON.parse(JSON.stringify(localState));
+    merged.version = remoteState.version || merged.version;
+    merged.patients = mergeById(merged.patients, remoteState.patients, 'updatedAt');
+    merged.requests = mergeById(merged.requests, remoteState.requests, 'updatedAt');
+    merged.activity = mergeById(merged.activity, remoteState.activity, 'at');
+    merged.trash = mergeById(merged.trash, remoteState.trash, 'deletedAt');
+    var remoteNotifications = {};
+    (remoteState.notifications || []).forEach(function (n) { remoteNotifications[n.id] = n; });
+    var seenNotifications = {};
+    merged.notifications = (merged.notifications || []).map(function (n) {
+      seenNotifications[n.id] = true;
+      var other = remoteNotifications[n.id];
+      if (!other) return n;
+      var combined = JSON.parse(JSON.stringify(n));
+      combined.read = !!(n.read || other.read);
+      return combined;
+    });
+    (remoteState.notifications || []).forEach(function (n) {
+      if (!seenNotifications[n.id]) merged.notifications.push(n);
+    });
+    merged.seq = merged.seq || {};
+    Object.keys(remoteState.seq || {}).forEach(function (key) {
+      merged.seq[key] = Math.max(Number(merged.seq[key]) || 0, Number(remoteState.seq[key]) || 0);
+    });
+    return merged;
+  }
+
   function save() {
-    if (!remoteReady || !supabaseClient) return;
+    if (!remoteReady || !supabaseClient || !currentHospitalId) return;
     if (saveTimer) window.clearTimeout(saveTimer);
     saveTimer = window.setTimeout(function () {
-      var snapshot = JSON.parse(JSON.stringify(state));
+      var localSnapshot = JSON.parse(JSON.stringify(state));
       supabaseClient.from('workspaces')
-        .update({ state: snapshot, updated_at: new Date().toISOString() })
-        .eq('id', WORKSPACE_ID)
+        .select('state')
+        .eq('id', currentHospitalId)
+        .single()
+        .then(function (latest) {
+          var remote = latest && latest.data ? normalizeState(latest.data.state) : null;
+          if (remote) {
+            state = mergeWorkspace(state, remote);
+            localSnapshot = JSON.parse(JSON.stringify(state));
+            renderNotificationStack(false);
+          }
+          return supabaseClient.from('workspaces')
+            .update({ state: localSnapshot, updated_at: new Date().toISOString() })
+            .eq('id', currentHospitalId);
+        })
         .then(function (result) {
-          if (result.error) toast('Cloud save failed: ' + result.error.message);
+          if (result && result.error) toast('Cloud save failed: ' + result.error.message);
         });
     }, 250);
   }
@@ -534,50 +592,59 @@
     else play();
   }
 
-  function hideNotificationPopup() {
-    var pop = $('#notificationPop');
-    if (pop) pop.hidden = true;
-    if (notificationPopTimer) {
-      window.clearTimeout(notificationPopTimer);
-      notificationPopTimer = null;
+  function renderNotificationStack(playSound) {
+    var stack = $('#notificationStack');
+    if (!stack) return;
+    var notes = state.notifications.filter(function (n) {
+      return n.to === role && !n.read && !dismissedNotificationIds[n.id];
+    });
+    var nextRendered = {};
+    var hasNew = false;
+    notes.forEach(function (n) {
+      nextRendered[n.id] = true;
+      if (!renderedNotificationIds[n.id]) hasNew = true;
+    });
+    renderedNotificationIds = nextRendered;
+    if (!notes.length) {
+      stack.innerHTML = '';
+      stack.hidden = true;
+      return;
     }
-    notificationPopId = null;
-  }
-
-  function showNotificationPopup(entry, extraCount) {
-    var pop = $('#notificationPop');
-    if (!pop || !entry) return;
-    notificationPopId = entry.id;
-    var title = $('#notificationPopTitle');
-    var text = $('#notificationPopText');
-    if (title) title.textContent = notificationTitle(entry.kind);
-    if (text) {
-      text.textContent = entry.text + (extraCount ? ' · ' + extraCount + ' more new notification' + (extraCount === 1 ? '' : 's') : '');
-    }
-    pop.hidden = false;
-    if (notificationPopTimer) window.clearTimeout(notificationPopTimer);
-    notificationPopTimer = window.setTimeout(hideNotificationPopup, 9000);
-    playNotificationSound();
+    stack.hidden = false;
+    stack.innerHTML = notes.map(function (n) {
+      return '<article class="notification-card">' +
+        '<span class="notification-card-icon">' + deptIcon('i-bell') + '</span>' +
+        '<div class="notification-card-copy"><strong>' + esc(notificationTitle(n.kind)) + '</strong>' +
+          '<p>' + esc(n.text) + '</p></div>' +
+        '<div class="notification-card-actions">' +
+          '<button class="btn btn-secondary btn-sm" type="button" data-notif-open="' + esc(n.id) + '">Open</button>' +
+          '<button class="btn btn-success btn-sm" type="button" data-notif-read="' + esc(n.id) + '">Mark read</button>' +
+          '<button class="icon-btn notification-card-close" type="button" data-notif-dismiss="' + esc(n.id) + '" aria-label="Dismiss notification">' +
+            '<svg aria-hidden="true"><use href="#i-close"/></svg>' +
+          '</button>' +
+        '</div>' +
+      '</article>';
+    }).join('');
+    if (playSound && hasNew) playNotificationSound();
   }
 
   function announceNotification(entry) {
-    if (!entry || entry.to !== role || entry.read || seenNotificationIds[entry.id]) return;
-    seenNotificationIds[entry.id] = true;
-    showNotificationPopup(entry, 0);
+    if (!entry || entry.to !== role || entry.read) return;
+    renderNotificationStack(true);
   }
 
   function announceNewNotifications() {
-    var fresh = state.notifications.filter(function (n) {
-      return n.to === role && !n.read && !seenNotificationIds[n.id];
-    });
-    if (!fresh.length) return;
-    fresh.forEach(function (n) { seenNotificationIds[n.id] = true; });
-    showNotificationPopup(fresh[0], Math.max(0, fresh.length - 1));
+    renderNotificationStack(true);
   }
 
-  function markNotificationsSeen() {
-    state.notifications.forEach(function (n) { seenNotificationIds[n.id] = true; });
-    hideNotificationPopup();
+  function clearNotificationStack() {
+    var stack = $('#notificationStack');
+    if (stack) {
+      stack.innerHTML = '';
+      stack.hidden = true;
+    }
+    dismissedNotificationIds = {};
+    renderedNotificationIds = {};
   }
 
   function visibleNotifications() {
@@ -771,9 +838,8 @@
     if (!isDeveloper() || !ROLES[next]) return;
     role = next;
     careThreadOpen = false;
-    markNotificationsSeen();
+    renderNotificationStack(false);
     try { sessionStorage.setItem('careflow-developer-role', next); } catch (err) { /* ignore */ }
-    if (currentRoute.view === 'census' && role !== 'flow') window.location.hash = '#board';
     var count = role === 'flow'
       ? state.requests.filter(function (r) { return r.status === 'new' || r.status === 'accepted'; }).length
       : state.requests.filter(function (r) { return r.to === role && (r.status === 'new' || r.status === 'accepted'); }).length;
@@ -901,11 +967,14 @@
     if (dialog && !dialog.open) dialog.showModal();
   }
 
-  function openNotification(id) {
+  function openNotification(id, markRead) {
     var entry = state.notifications.find(function (n) { return n.id === id; });
     if (!entry) return;
-    entry.read = true;
-    save();
+    if (markRead !== false) {
+      entry.read = true;
+      save();
+      renderNotificationStack(false);
+    }
     var dialog = $('#notifDialog');
     if (dialog && dialog.open) dialog.close();
     var patient = entry.patientId ? patientById(entry.patientId) : null;
@@ -932,6 +1001,7 @@
     save();
     renderNotifications();
     renderNotifList();
+    renderNotificationStack(false);
     toast('Notifications marked read.');
   }
 
@@ -974,6 +1044,7 @@
     else if (currentRoute.view === 'requests') renderRequests();
     else if (currentRoute.view === 'patient') renderPatient(currentRoute.id);
     else if (currentRoute.view === 'census') renderCensus();
+    renderNotificationStack(false);
   }
 
   function renderFlowControls() {
@@ -984,7 +1055,7 @@
     });
     ['#navCensus', '#navCensusMobile'].forEach(function (sel) {
       var el = $(sel);
-      if (el) el.hidden = !isFlow;
+      if (el) el.hidden = !currentProfile;
     });
     var note = $('#boardWelcomeFlowNote');
     if (note) note.hidden = !isFlow;
@@ -1023,11 +1094,6 @@
       date.textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
     }
     if (!target) return;
-    if (role !== 'flow') {
-      target.innerHTML = '<div class="restricted-card">' + deptIcon('i-lock') +
-        '<h2>Flow desk only</h2><p>Sign in with the Flow desk account to view the daily census.</p></div>';
-      return;
-    }
     var inpatients = state.patients.filter(isInpatient).length;
     var tiles = [
       { cls: 'inpatient', icon: 'i-users', value: inpatients, label: 'Total in-patients' },
@@ -3411,7 +3477,11 @@
   function showAuthGate(message) {
     var gate = $('#authGate');
     var error = $('#loginError');
+    var loginForm = $('#loginForm');
+    var registerForm = $('#registerHospitalForm');
     if (gate) gate.hidden = false;
+    if (loginForm) loginForm.hidden = false;
+    if (registerForm) registerForm.hidden = true;
     if (error) {
       error.hidden = !message;
       error.textContent = message || '';
@@ -3428,7 +3498,7 @@
   async function loadWorkspaceState() {
     var result = await supabaseClient.from('workspaces')
       .select('state')
-      .eq('id', WORKSPACE_ID)
+      .eq('id', currentHospitalId)
       .single();
     if (result.error) throw new Error('Could not load the shared workspace.');
     state = normalizeState(result.data.state) || emptyState();
@@ -3438,12 +3508,12 @@
 
   function subscribeWorkspace() {
     if (!supabaseClient || workspaceChannel) return;
-    workspaceChannel = supabaseClient.channel('workspace-' + WORKSPACE_ID)
+    workspaceChannel = supabaseClient.channel('workspace-' + currentHospitalId)
       .on('postgres_changes', {
         event: 'UPDATE',
         schema: 'public',
         table: 'workspaces',
-        filter: 'id=eq.' + WORKSPACE_ID
+        filter: 'id=eq.' + currentHospitalId
       }, function (payload) {
         if (!remoteReady || !payload || !payload.new) return;
         var incoming = normalizeState(payload.new.state);
@@ -3463,17 +3533,18 @@
       return;
     }
     var profileResult = await supabaseClient.from('profiles')
-      .select('department,email,is_developer')
+      .select('department,email,is_developer,hospital_id')
       .eq('id', session.user.id)
       .single();
     var profileDepartment = profileResult.data && profileResult.data.department;
-    if (profileResult.error || !profileResult.data || !ROLES[profileDepartment]) {
+    if (profileResult.error || !profileResult.data || !ROLES[profileDepartment] || !profileResult.data.hospital_id) {
       await supabaseClient.auth.signOut();
-      showAuthGate('This account has no department assigned.');
+      showAuthGate('This account is not linked to a hospital department.');
       return;
     }
     currentProfile = profileResult.data;
     currentUserEmail = session.user.email || profileResult.data.email || '';
+    currentHospitalId = profileResult.data.hospital_id;
     if (profileResult.data.is_developer) {
       var savedDeveloperRole = null;
       try { savedDeveloperRole = sessionStorage.getItem('careflow-developer-role'); } catch (err) { /* ignore */ }
@@ -3482,7 +3553,7 @@
       role = profileDepartment;
     }
     await loadWorkspaceState();
-    markNotificationsSeen();
+    renderNotificationStack(false);
     hideAuthGate();
     renderRole();
     renderRoute();
@@ -3504,10 +3575,10 @@
         remoteReady = false;
         currentProfile = null;
         currentUserEmail = '';
+        currentHospitalId = null;
         state = emptyState();
         role = 'admitting';
-        seenNotificationIds = {};
-        hideNotificationPopup();
+        clearNotificationStack();
         renderRole();
         showAuthGate('');
       }
@@ -3557,6 +3628,68 @@
         }
       });
     }
+
+    var showRegisterBtn = $('#showRegisterBtn');
+    var showLoginBtn = $('#showLoginBtn');
+    var registerForm = $('#registerHospitalForm');
+    if (showRegisterBtn && registerForm && loginForm) {
+      showRegisterBtn.addEventListener('click', function () {
+        loginForm.hidden = true;
+        registerForm.hidden = false;
+        $('#registerHospitalName').focus();
+      });
+    }
+    if (showLoginBtn && registerForm && loginForm) {
+      showLoginBtn.addEventListener('click', function () {
+        registerForm.hidden = true;
+        loginForm.hidden = false;
+        $('#loginEmail').focus();
+      });
+    }
+    if (registerForm) {
+      registerForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        ensureAudioContext();
+        if (!supabaseClient) return;
+        var error = $('#registerError');
+        var status = $('#registerStatus');
+        var submit = $('#registerSubmit');
+        var hospitalName = $('#registerHospitalName').value.trim();
+        var email = $('#registerEmail').value.trim();
+        var password = $('#registerPassword').value;
+        if (error) { error.hidden = true; error.textContent = ''; }
+        if (status) { status.hidden = true; status.textContent = ''; }
+        if (!hospitalName || !email || !password) return;
+        if (submit) {
+          submit.disabled = true;
+          submit.textContent = 'Creating hospital…';
+        }
+        var result = await supabaseClient.auth.signUp({
+          email: email,
+          password: password,
+          options: { data: { hospital_name: hospitalName } }
+        });
+        if (result.error) {
+          if (error) {
+            error.hidden = false;
+            error.textContent = result.error.message;
+          }
+        } else if (result.data.session) {
+          await bootSession(result.data.session);
+        } else {
+          if (status) {
+            status.hidden = false;
+            status.textContent = 'Hospital registered. Check the Flow desk email to confirm, then sign in.';
+          }
+          registerForm.reset();
+        }
+        if (submit) {
+          submit.disabled = false;
+          submit.textContent = 'Create hospital';
+        }
+      });
+    }
+
     var signOutBtn = $('#signOutBtn');
     if (signOutBtn) {
       signOutBtn.addEventListener('click', async function () {
@@ -3571,19 +3704,6 @@
     document.addEventListener('pointerdown', function () {
       ensureAudioContext();
     }, { once: true });
-
-    var notificationPopOpen = $('#notificationPopOpen');
-    if (notificationPopOpen) {
-      notificationPopOpen.addEventListener('click', function () {
-        var id = notificationPopId;
-        hideNotificationPopup();
-        if (id) openNotification(id);
-      });
-    }
-    var notificationPopClose = $('#notificationPopClose');
-    if (notificationPopClose) {
-      notificationPopClose.addEventListener('click', hideNotificationPopup);
-    }
 
     var menuToggle = $('#menuToggle');
     var mobileMenu = $('#mobileMenu');
@@ -3616,6 +3736,33 @@
       var roleBtn = e.target.closest('[data-set-role]');
       if (roleBtn) {
         if (isDeveloper()) setRole(roleBtn.getAttribute('data-set-role'));
+        return;
+      }
+      var notifOpen = e.target.closest('[data-notif-open]');
+      if (notifOpen) {
+        var openId = notifOpen.getAttribute('data-notif-open');
+        dismissedNotificationIds[openId] = true;
+        renderNotificationStack(false);
+        openNotification(openId, false);
+        return;
+      }
+      var notifRead = e.target.closest('[data-notif-read]');
+      if (notifRead) {
+        var readId = notifRead.getAttribute('data-notif-read');
+        var readEntry = state.notifications.find(function (n) { return n.id === readId; });
+        if (readEntry && !readEntry.read) {
+          readEntry.read = true;
+          save();
+          render();
+          renderNotificationStack(false);
+          toast('Notification marked read.');
+        }
+        return;
+      }
+      var notifDismiss = e.target.closest('[data-notif-dismiss]');
+      if (notifDismiss) {
+        dismissedNotificationIds[notifDismiss.getAttribute('data-notif-dismiss')] = true;
+        renderNotificationStack(false);
         return;
       }
       var attachmentBtn = e.target.closest('[data-request-attachment]');

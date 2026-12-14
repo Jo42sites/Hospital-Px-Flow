@@ -14,8 +14,9 @@ site.
 
 ## Accounts
 
-Each department signs in with its own shared account. Signups are disabled;
-accounts are provisioned by the administrator.
+Each hospital has its own isolated workspace. A new hospital can register from
+the sign-in screen; registration creates its Flow desk main account and an empty
+workspace. Department accounts are provisioned by the administrator.
 
 | Account | Department |
 | --- | --- |
@@ -82,7 +83,7 @@ Also included:
   deliveries and surgery operations are recorded from the Admitting case
   category or the Ward clinical-event checkboxes. Each patient is counted once
   per metric per day. In-patients include previous-day admissions who are still
-  in the hospital. Departments other than Flow desk do not see the census.
+  in the hospital. Every signed-in department can view this hospital-wide tally.
 - **Per-patient activity trail** — every patient action is recorded against that
   patient: registration, department record saves, transfers, requests and their
   responses, discharges, transfers, information edits, and Trash moves or restores.
@@ -96,6 +97,9 @@ Also included:
   600 KB each are stored with the request. The sending department, receiving
   department, and Flow desk can preview images or download files from the
   request.
+- **Hospital workspaces** — a hospital can register its own Flow desk main
+  account and isolated workspace. The main Flow user can view everything in that
+  hospital; department accounts only see their department and shared requests.
 - **Department accounts** — each department signs in with its own shared
   Supabase account. The signed-in profile determines the department and cannot
   be changed from the site. Patients can be opened by the department currently
@@ -123,8 +127,9 @@ Also included:
   and activity history instead of creating more alerts. Flow desk can view alerts
   across all departments but cannot act on them. A request sender sees
   **“Waiting on [department]”** on the request; the action alert appears in the
-  receiving department's bell. New alerts also pop up in the corner with a
-  chime sound so the receiving department notices them immediately.
+  receiving department's bell. New alerts stack in a side panel with a chime
+  and remain there until manually dismissed or marked read. Dismissing the
+  panel does not mark the alert as read.
 - **Remove a patient** — ER and Ward can move any patient to Trash from the
   chart; Pharmacy and Billing can move a patient in their own stage. All linked
   requests, notifications, and activity move with them. Flow desk can view Trash
@@ -166,9 +171,11 @@ roles. Flow desk can view Trash but not change it.
 
 ## Data model
 
-State is stored in the Supabase `workspaces` table as JSONB under the
-`hospital-px-flow` workspace. Supabase Auth and Row Level Security protect the
-data; only authenticated department accounts can read or update it.
+State is stored in the Supabase `workspaces` table as JSONB, one workspace per
+hospital. Each profile has a `hospital_id`, and Row Level Security only allows
+accounts to read or update their own hospital's workspace. The first registered
+Flow desk user sees everything in that hospital; department accounts remain
+limited to their department and shared requests.
 
 ```js
 {
