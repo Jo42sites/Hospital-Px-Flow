@@ -835,6 +835,10 @@
     return !!(currentProfile && currentProfile.is_developer === true);
   }
 
+  function isOversight() {
+    return role === 'flow' || isDeveloper();
+  }
+
   function setRole(next) {
     if (!isDeveloper() || !ROLES[next]) return;
     role = next;
@@ -1130,32 +1134,37 @@
   }
 
   function renderKpis() {
+    var oversight = isOversight();
     var active = state.patients.filter(function (p) { return !isClosedStage(p.stage); });
+    if (!oversight) active = active.filter(function (p) { return p.stage === role; });
     var open = state.requests.filter(function (r) { return r.status === 'new' || r.status === 'accepted'; });
+    if (!oversight) open = open.filter(function (r) { return r.to === role || r.from === role; });
     var urgent = open.filter(function (r) { return r.priority === 'stat' || r.priority === 'urgent'; });
-    var mine = role === 'flow' ? open : open.filter(function (r) { return r.to === role; });
+    var mine = role === 'flow' || isDeveloper() ? open : open.filter(function (r) { return r.to === role; });
     var mineNew = mine.filter(function (r) { return r.status === 'new'; });
-    var closed = state.patients.filter(function (p) { return isClosedStage(p.stage); });
-    var cleared = closed.filter(function (p) { return p.billing && p.billing.status === 'Cleared'; });
+    var closed;
+    if (oversight) {
+      closed = state.patients.filter(function (p) { return isClosedStage(p.stage); });
+    } else {
+      closed = state.requests.filter(function (r) { return r.to === role && r.status === 'done'; });
+    }
 
     var items = [
       {
         cls: '', icon: 'i-users', value: active.length, label: 'Active patients',
-        sub: active.length
-          ? active.length + ' across ' + new Set(active.map(function (p) { return p.stage; })).size + ' department stages'
-          : 'No active patients yet'
+        sub: active.length + ' active'
       },
       {
         cls: 'alert', icon: 'i-send', value: open.length, label: 'Open handoffs',
         sub: urgent.length + ' urgent or STAT'
       },
       {
-        cls: '', icon: 'i-bell', value: mine.length, label: role === 'flow' ? 'Open across hospital' : 'In ' + roleName(role) + ' inbox',
+        cls: '', icon: 'i-bell', value: mine.length, label: oversight ? 'Open across hospital' : 'In ' + roleName(role) + ' inbox',
         sub: mineNew.length + ' new and unacknowledged'
       },
       {
-        cls: 'done', icon: 'i-check', value: closed.length, label: 'Closed visits',
-        sub: cleared.length + ' fully cleared'
+        cls: 'done', icon: 'i-check', value: closed.length, label: oversight ? 'Closed visits' : 'Completed requests',
+        sub: closed.length + ' completed'
       }
     ];
 
@@ -1203,17 +1212,20 @@
     var board = $('#flowBoard');
     if (!board) return;
 
-    var activePatients = state.patients.filter(function (p) { return !isClosedStage(p.stage); });
-    var matching = activePatients.filter(matchesSearch);
-    var hasActive = activePatients.length > 0;
+    var oversight = isOversight();
+    var allActive = state.patients.filter(function (p) { return !isClosedStage(p.stage); });
+    var visibleActive = oversight ? allActive : allActive.filter(function (p) { return p.stage === role; });
+    var matching = visibleActive.filter(matchesSearch);
+    var hasActive = allActive.length > 0;
+    var columns = oversight ? ORDER : [role];
 
-    board.hidden = !hasActive;
+    board.hidden = false;
     var welcome = $('#boardWelcome');
     if (welcome) welcome.hidden = hasActive;
     var toolbar = $('#boardToolbar');
     if (toolbar) toolbar.hidden = !hasActive;
 
-    board.innerHTML = ORDER.map(function (dept) {
+    board.innerHTML = columns.filter(function (dept) { return !!DEPTS[dept]; }).map(function (dept) {
       var def = DEPTS[dept];
       var pts = matching.filter(function (p) { return p.stage === dept; });
       var openCount = pts.reduce(function (sum, p) { return sum + openRequestsFor(p.id).length; }, 0);
@@ -1253,6 +1265,10 @@
 
   function openFolderDialog(dept) {
     if (!DEPTS[dept]) return;
+    if (!isOversight() && dept !== role) {
+      toast('You can only open your own department folder.');
+      return;
+    }
     folderDept = dept;
     var def = DEPTS[dept];
     var list = state.patients.filter(function (p) {

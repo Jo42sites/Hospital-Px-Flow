@@ -78,14 +78,15 @@ Each department works from the same patient thread:
 
 Also included:
 
-- **Flow board** — visible to every department as a collection of department
-  folders. Open a folder to see its compact patient list and record summaries;
-  open a patient file to view the chart.
+- **Flow board** — each department account sees only its own department folder
+  and the patients currently assigned to that department. When a patient is
+  transferred, the file moves to the receiving department's folder. The Flow
+  desk can view every department folder and patient file, read-only.
 - **Restricted patient charts** — the full record opens only for the department
   currently handling the patient, the Flow desk, or a department with an open
-  request shared for that patient. Restricted rows still appear in the folder
-  list but show no clinical summary. Registering a patient returns to the board
-  instead of automatically opening the record.
+  request shared for that patient. Other departments' folders are hidden from
+  department accounts. Registering a patient returns to the board instead of
+  automatically opening the record.
 - **Patient chart** — tabbed records for Admitting, ER, Ward, OPD, CSR, LAB,
   Pharmacy, Billing, and Medical Records, plus a consolidated overview, request
   history, and activity trail.
