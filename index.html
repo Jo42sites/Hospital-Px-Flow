@@ -612,12 +612,24 @@
     </div>
   </dialog>
 
+  <div class="notification-pop" id="notificationPop" role="status" aria-live="assertive" hidden>
+    <span class="notification-pop-icon"><svg aria-hidden="true"><use href="#i-bell"/></svg></span>
+    <div class="notification-pop-copy">
+      <strong id="notificationPopTitle">New notification</strong>
+      <p id="notificationPopText"></p>
+    </div>
+    <button class="btn btn-primary btn-sm" type="button" id="notificationPopOpen">Open</button>
+    <button class="icon-btn notification-pop-close" type="button" id="notificationPopClose" aria-label="Dismiss notification">
+      <svg aria-hidden="true"><use href="#i-close"/></svg>
+    </button>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <button class="back-top" type="button" id="backTop" aria-label="Back to top">
     <svg aria-hidden="true"><use href="#i-arrow-up"/></svg>
   </button>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=20261214"></script>
+  <script src="app.js?v=20261214b"></script>
 </body>
 </html>

@@ -419,6 +419,10 @@
   var remoteReady = false;
   var saveTimer = null;
   var workspaceChannel = null;
+  var seenNotificationIds = {};
+  var notificationPopId = null;
+  var notificationPopTimer = null;
+  var audioContext = null;
 
   var currentRoute = { view: 'board' };
   var chartTab = 'overview';
@@ -482,7 +486,98 @@
     };
     state.notifications.unshift(entry);
     if (state.notifications.length > 150) state.notifications.length = 150;
+    if (entry.to === role && remoteReady) announceNotification(entry);
     return entry;
+  }
+
+  function notificationTitle(kind) {
+    var titles = {
+      transfer: 'Incoming transfer',
+      request: 'New department request',
+      update: 'Department update',
+      billing: 'Billing update',
+      cleared: 'Clearance update',
+      discharge: 'Discharge update'
+    };
+    return titles[kind] || 'New notification';
+  }
+
+  function ensureAudioContext() {
+    var AudioCtor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtor) return null;
+    if (!audioContext) audioContext = new AudioCtor();
+    if (audioContext.state === 'suspended') audioContext.resume().catch(function () {});
+    return audioContext;
+  }
+
+  function playNotificationSound() {
+    var ctx = ensureAudioContext();
+    if (!ctx) return;
+    var play = function () {
+      var now = ctx.currentTime;
+      [880, 1174.66].forEach(function (frequency, index) {
+        var oscillator = ctx.createOscillator();
+        var gain = ctx.createGain();
+        var start = now + index * 0.13;
+        oscillator.type = 'sine';
+        oscillator.frequency.value = frequency;
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.18, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.22);
+        oscillator.connect(gain);
+        gain.connect(ctx.destination);
+        oscillator.start(start);
+        oscillator.stop(start + 0.24);
+      });
+    };
+    if (ctx.state === 'suspended') ctx.resume().then(play).catch(function () {});
+    else play();
+  }
+
+  function hideNotificationPopup() {
+    var pop = $('#notificationPop');
+    if (pop) pop.hidden = true;
+    if (notificationPopTimer) {
+      window.clearTimeout(notificationPopTimer);
+      notificationPopTimer = null;
+    }
+    notificationPopId = null;
+  }
+
+  function showNotificationPopup(entry, extraCount) {
+    var pop = $('#notificationPop');
+    if (!pop || !entry) return;
+    notificationPopId = entry.id;
+    var title = $('#notificationPopTitle');
+    var text = $('#notificationPopText');
+    if (title) title.textContent = notificationTitle(entry.kind);
+    if (text) {
+      text.textContent = entry.text + (extraCount ? ' · ' + extraCount + ' more new notification' + (extraCount === 1 ? '' : 's') : '');
+    }
+    pop.hidden = false;
+    if (notificationPopTimer) window.clearTimeout(notificationPopTimer);
+    notificationPopTimer = window.setTimeout(hideNotificationPopup, 9000);
+    playNotificationSound();
+  }
+
+  function announceNotification(entry) {
+    if (!entry || entry.to !== role || entry.read || seenNotificationIds[entry.id]) return;
+    seenNotificationIds[entry.id] = true;
+    showNotificationPopup(entry, 0);
+  }
+
+  function announceNewNotifications() {
+    var fresh = state.notifications.filter(function (n) {
+      return n.to === role && !n.read && !seenNotificationIds[n.id];
+    });
+    if (!fresh.length) return;
+    fresh.forEach(function (n) { seenNotificationIds[n.id] = true; });
+    showNotificationPopup(fresh[0], Math.max(0, fresh.length - 1));
+  }
+
+  function markNotificationsSeen() {
+    state.notifications.forEach(function (n) { seenNotificationIds[n.id] = true; });
+    hideNotificationPopup();
   }
 
   function visibleNotifications() {
@@ -676,6 +771,7 @@
     if (!isDeveloper() || !ROLES[next]) return;
     role = next;
     careThreadOpen = false;
+    markNotificationsSeen();
     try { sessionStorage.setItem('careflow-developer-role', next); } catch (err) { /* ignore */ }
     if (currentRoute.view === 'census' && role !== 'flow') window.location.hash = '#board';
     var count = role === 'flow'
@@ -3355,6 +3451,7 @@
         if (JSON.stringify(incoming) === JSON.stringify(state)) return;
         state = incoming;
         render();
+        announceNewNotifications();
         toast('Workspace updated by another department.');
       })
       .subscribe();
@@ -3385,6 +3482,7 @@
       role = profileDepartment;
     }
     await loadWorkspaceState();
+    markNotificationsSeen();
     hideAuthGate();
     renderRole();
     renderRoute();
@@ -3408,6 +3506,8 @@
         currentUserEmail = '';
         state = emptyState();
         role = 'admitting';
+        seenNotificationIds = {};
+        hideNotificationPopup();
         renderRole();
         showAuthGate('');
       }
@@ -3419,6 +3519,7 @@
     if (loginForm) {
       loginForm.addEventListener('submit', async function (e) {
         e.preventDefault();
+        ensureAudioContext();
         if (!supabaseClient) return;
         var error = $('#loginError');
         var submit = $('#loginSubmit');
@@ -3465,6 +3566,23 @@
         }
         await supabaseClient.auth.signOut();
       });
+    }
+
+    document.addEventListener('pointerdown', function () {
+      ensureAudioContext();
+    }, { once: true });
+
+    var notificationPopOpen = $('#notificationPopOpen');
+    if (notificationPopOpen) {
+      notificationPopOpen.addEventListener('click', function () {
+        var id = notificationPopId;
+        hideNotificationPopup();
+        if (id) openNotification(id);
+      });
+    }
+    var notificationPopClose = $('#notificationPopClose');
+    if (notificationPopClose) {
+      notificationPopClose.addEventListener('click', hideNotificationPopup);
     }
 
     var menuToggle = $('#menuToggle');
