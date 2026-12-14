@@ -27,10 +27,13 @@ the sign-in screen and choose its own email and password for the Flow desk main
 account plus every department account. Registration creates the hospital, all
 department profiles, and an empty workspace.
 
-Signed-in users can change their password from the top bar. The sign-in screen
-also has **Forgot password?**: Supabase sends a secure reset link to the account
-email, and the reset form also supports an email OTP code when the Supabase
-email template provides one. Production email delivery should use custom SMTP.
+Signed-in users can change their password from the top bar. **Change password**
+supports a direct update for a recent session or an emailed one-time verification
+code sent to the registered department email with **Send code to email**. The
+sign-in screen also has **Forgot password?**: Supabase sends a secure reset link
+to the account email, and the reset form also supports an email OTP code when the
+Supabase email template provides one. Production email delivery should use
+custom SMTP; the built-in mailer has strict rate limits.
 
 | Account | Department |
 | --- | --- |
@@ -125,9 +128,10 @@ Also included:
   workspace. The main Flow user can view everything in that hospital; department
   accounts only see their department and shared requests.
 - **Department accounts** — each department signs in with its own shared
-  Supabase account. Users can change their own password, and **Forgot password?**
-  sends a reset link/code by email. The signed-in profile determines the
-  department and cannot be changed from the site. Patients can be opened by the
+  Supabase account. Users can change their own password with an optional emailed
+  verification code from **Change password**, and **Forgot password?** sends a
+  reset link/code by email. The signed-in profile determines the department and
+  cannot be changed from the site. Patients can be opened by the
   department currently handling them, Flow desk, or a department with an open
   shared request. Any department can also edit shared patient information. The
   **Flow desk** is view-only oversight and must sign in with a department account

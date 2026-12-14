@@ -540,7 +540,16 @@
             <label for="confirmPassword">Confirm new password</label>
             <input id="confirmPassword" name="confirm" type="password" autocomplete="new-password" minlength="8" required placeholder="Repeat new password">
           </div>
+          <div class="field full" id="passwordCodeSection">
+            <label for="passwordEmailCode">Email verification code <span class="label-optional">optional</span></label>
+            <div class="code-action-row">
+              <input id="passwordEmailCode" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="6-digit code from email">
+              <button class="btn btn-secondary" type="button" id="sendPasswordCodeBtn">Send code to email</button>
+            </div>
+            <p class="field-hint">Send a one-time code to <strong id="passwordEmailLabel">your registered email</strong>, then enter it here to verify the password change.</p>
+          </div>
         </div>
+        <p class="form-note" id="passwordCodeStatus" hidden></p>
         <p class="form-error" id="passwordError" role="alert" hidden></p>
       </div>
       <div class="dialog-foot">
@@ -715,6 +724,6 @@
   </button>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=20261214k"></script>
+  <script src="app.js?v=20261214l"></script>
 </body>
 </html>

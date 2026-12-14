@@ -3763,11 +3763,17 @@
     var title = $('#passwordDialogTitle');
     var submit = $('#passwordSubmit');
     var error = $('#passwordError');
+    var codeStatus = $('#passwordCodeStatus');
+    var sendCode = $('#sendPasswordCodeBtn');
+    var emailLabel = $('#passwordEmailLabel');
     if (!dialog || !form) return;
     form.reset();
     if (title) title.textContent = recoveryMode ? 'Set new password' : 'Change password';
     if (submit) submit.textContent = recoveryMode ? 'Set password' : 'Update password';
     if (error) { error.hidden = true; error.textContent = ''; }
+    if (codeStatus) { codeStatus.hidden = true; codeStatus.textContent = ''; }
+    if (sendCode) { sendCode.disabled = false; sendCode.textContent = 'Send code to email'; }
+    if (emailLabel) emailLabel.textContent = currentUserEmail || 'your registered email';
     if (!dialog.open) dialog.showModal();
     $('#newPassword').focus();
   }
@@ -4093,11 +4099,45 @@
       changePasswordBtn.addEventListener('click', function () {
         openPasswordDialog(false);
       });
+      var sendPasswordCodeBtn = $('#sendPasswordCodeBtn');
+      if (sendPasswordCodeBtn) {
+        sendPasswordCodeBtn.addEventListener('click', async function () {
+          if (!supabaseClient) return;
+          var error = $('#passwordError');
+          var status = $('#passwordCodeStatus');
+          var codeInput = $('#passwordEmailCode');
+          if (error) { error.hidden = true; error.textContent = ''; }
+          if (status) { status.hidden = true; status.textContent = ''; }
+          if (!currentUserEmail) {
+            if (error) { error.hidden = false; error.textContent = 'No registered email was found for this account.'; }
+            return;
+          }
+          if (typeof supabaseClient.auth.reauthenticate !== 'function') {
+            if (error) { error.hidden = false; error.textContent = 'Email verification code is not available. Reload the site and try again.'; }
+            return;
+          }
+          sendPasswordCodeBtn.disabled = true;
+          sendPasswordCodeBtn.textContent = 'Sending code…';
+          var result = await supabaseClient.auth.reauthenticate();
+          sendPasswordCodeBtn.disabled = false;
+          sendPasswordCodeBtn.textContent = 'Resend code';
+          if (result.error) {
+            if (error) { error.hidden = false; error.textContent = result.error.message; }
+            return;
+          }
+          if (status) {
+            status.hidden = false;
+            status.textContent = 'Verification code sent to ' + currentUserEmail + '. Enter the code, then update your password.';
+          }
+          if (codeInput) codeInput.focus();
+        });
+      }
       passwordForm.addEventListener('submit', async function (e) {
         e.preventDefault();
         if (!supabaseClient) return;
         var password = $('#newPassword').value;
         var confirm = $('#confirmPassword').value;
+        var code = $('#passwordEmailCode') ? $('#passwordEmailCode').value.trim() : '';
         var error = $('#passwordError');
         if (error) { error.hidden = true; error.textContent = ''; }
         if (password.length < 8) {
@@ -4108,7 +4148,9 @@
           if (error) { error.hidden = false; error.textContent = 'The passwords do not match.'; }
           return;
         }
-        var result = await supabaseClient.auth.updateUser({ password: password });
+        var payload = { password: password };
+        if (code) payload.nonce = code;
+        var result = await supabaseClient.auth.updateUser(payload);
         if (result.error) {
           if (error) { error.hidden = false; error.textContent = result.error.message; }
           return;
