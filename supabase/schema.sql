@@ -73,9 +73,18 @@ as $$
 declare
   new_hospital_id text;
   requested_hospital text;
+  provided_hospital_id text;
 begin
   requested_hospital := nullif(trim(new.raw_user_meta_data ->> 'hospital_name'), '');
-  if requested_hospital is not null then
+  provided_hospital_id := nullif(trim(new.raw_user_meta_data ->> 'hospital_id'), '');
+  if provided_hospital_id is not null then
+    insert into public.profiles (id, email, department, hospital_id)
+      values (new.id, new.email, coalesce(new.raw_user_meta_data ->> 'department', 'opd'), provided_hospital_id)
+      on conflict (id) do update
+        set email = excluded.email,
+            department = excluded.department,
+            hospital_id = excluded.hospital_id;
+  elsif requested_hospital is not null then
     new_hospital_id := 'hosp_' || replace(gen_random_uuid()::text, '-', '');
     insert into public.hospitals (id, name)
       values (new_hospital_id, requested_hospital);
