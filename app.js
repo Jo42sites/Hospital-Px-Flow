@@ -668,11 +668,15 @@
   /* ------------------------------------------------------------
      Role + navigation
      ------------------------------------------------------------ */
+  function isDeveloper() {
+    return !!(currentProfile && currentProfile.department === 'developer');
+  }
+
   function setRole(next) {
-    if (!ROLES[next]) return;
+    if (!isDeveloper() || !ROLES[next]) return;
     role = next;
     careThreadOpen = false;
-    try { sessionStorage.setItem(ROLE_KEY, next); } catch (err) { /* ignore */ }
+    try { sessionStorage.setItem('careflow-developer-role', next); } catch (err) { /* ignore */ }
     if (currentRoute.view === 'census' && role !== 'flow') window.location.hash = '#board';
     var count = role === 'flow'
       ? state.requests.filter(function (r) { return r.status === 'new' || r.status === 'accepted'; }).length
@@ -691,12 +695,31 @@
   function renderRole() {
     var pills = $('#rolePills');
     var signOut = $('#signOutBtn');
+    var label = $('#roleLabel');
     if (!pills) return;
     if (!currentProfile) {
       pills.innerHTML = '';
       if (signOut) signOut.hidden = true;
       return;
     }
+    if (isDeveloper()) {
+      if (label) label.textContent = 'Developer access';
+      pills.innerHTML = '<span class="role-pill account-pill" title="' + esc(currentUserEmail) + '">' +
+        deptIcon('i-shield') + '<span>Developer</span></span>' +
+        ROLE_ORDER.map(function (key) {
+          var def = ROLES[key];
+          var count = key === 'flow'
+            ? state.requests.filter(function (r) { return r.status === 'new' || r.status === 'accepted'; }).length
+            : state.requests.filter(function (r) { return r.to === key && (r.status === 'new' || r.status === 'accepted'); }).length;
+          return '<button type="button" class="role-pill" data-set-role="' + key + '" aria-pressed="' + (role === key) + '">' +
+            deptIcon(key) + '<span>' + esc(def.short) + '</span>' +
+            (count ? '<span class="role-count" aria-label="' + count + ' open request' + (count === 1 ? '' : 's') + '">' + count + '</span>' : '') +
+            '</button>';
+        }).join('');
+      if (signOut) signOut.hidden = false;
+      return;
+    }
+    if (label) label.textContent = 'Signed in as';
     var def = ROLES[role] || FLOW;
     var count = role === 'flow'
       ? state.requests.filter(function (r) { return r.status === 'new' || r.status === 'accepted'; }).length
@@ -3349,14 +3372,22 @@
       .select('department,email')
       .eq('id', session.user.id)
       .single();
-    if (profileResult.error || !profileResult.data || !ROLES[profileResult.data.department]) {
+    var profileDepartment = profileResult.data && profileResult.data.department;
+    if (profileResult.error || !profileResult.data ||
+      (profileDepartment !== 'developer' && !ROLES[profileDepartment])) {
       await supabaseClient.auth.signOut();
       showAuthGate('This account has no department assigned.');
       return;
     }
     currentProfile = profileResult.data;
     currentUserEmail = session.user.email || profileResult.data.email || '';
-    role = profileResult.data.department;
+    if (profileDepartment === 'developer') {
+      var savedDeveloperRole = null;
+      try { savedDeveloperRole = sessionStorage.getItem('careflow-developer-role'); } catch (err) { /* ignore */ }
+      role = savedDeveloperRole && ROLES[savedDeveloperRole] ? savedDeveloperRole : 'admitting';
+    } else {
+      role = profileDepartment;
+    }
     await loadWorkspaceState();
     hideAuthGate();
     renderRole();
@@ -3468,6 +3499,11 @@
     }
 
     document.addEventListener('click', function (e) {
+      var roleBtn = e.target.closest('[data-set-role]');
+      if (roleBtn) {
+        if (isDeveloper()) setRole(roleBtn.getAttribute('data-set-role'));
+        return;
+      }
       var attachmentBtn = e.target.closest('[data-request-attachment]');
       if (attachmentBtn) {
         openAttachmentViewer(
