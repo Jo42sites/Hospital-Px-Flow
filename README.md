@@ -15,10 +15,12 @@ site.
 
 Open the live site in Chrome, Safari, Edge, or any modern browser.
 
-> **Demo only.** CareFlow is a workflow prototype, not an EHR, medical device,
-> or billing system. It uses Supabase Auth and a shared Supabase PostgreSQL
-> workspace, but it is not connected to any hospital system. Never enter real
-> patient data.
+> **Workflow prototype.** CareFlow is not an EHR, medical device, or billing
+> system. The backend now enforces hospital/department access through Supabase
+> RPC functions and records an append-only audit log, but real clinical use
+> still requires a production Supabase plan with backups/PITR, a signed DPA/BAA,
+> custom SMTP, individual staff accounts/MFA, private file storage, and applicable
+> privacy/security compliance review.
 
 ## Accounts
 
@@ -167,6 +169,15 @@ Also included:
 - **Trash and restore** — open **Trash** in the top strip to restore a deleted
   patient or delete it permanently. Trash items are automatically and
   permanently deleted 30 days after removal.
+- **Secured cloud data** — patient data is stored in normalized Supabase tables
+  (`patients`, `requests`, `activity_log`, `notifications`, `trash`,
+  `workspace_meta`, and `workspace_revisions`). Direct table access is revoked;
+  reads and writes go through authenticated security-definer RPC functions that
+  enforce hospital isolation, department visibility, Flow desk read-only access,
+  immutable activity history, and append-only `audit_log` entries. Realtime only
+  broadcasts hospital revision numbers, and clients refetch their permitted state.
+  Hospital-wide census totals are computed server-side without exposing other
+  departments' patient records.
 - **Shared cloud sync** — departments share one Supabase PostgreSQL workspace.
   Changes propagate to other signed-in sessions through Supabase Realtime.
 - **Print view** — prints the current board, request list, chart, or guide.

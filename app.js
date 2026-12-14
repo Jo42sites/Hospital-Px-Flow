@@ -1,6 +1,7 @@
 /* ============================================================
-   CareFlow — demo hospital flow workspace
-   All data stays in localStorage. Not for real patient data.
+   CareFlow — hospital flow workspace
+   Patient data is accessed through authenticated Supabase RPC functions
+   with hospital/department checks and append-only audit logging.
    ============================================================ */
 (function () {
   'use strict';
@@ -437,6 +438,7 @@
   var recoveryMode = false;
   var remoteReady = false;
   var saveTimer = null;
+  var savePending = false;
   var workspaceChannel = null;
   var dismissedNotificationIds = {};
   var renderedNotificationIds = {};
@@ -504,6 +506,7 @@
     Object.keys(remoteState.seq || {}).forEach(function (key) {
       merged.seq[key] = Math.max(Number(merged.seq[key]) || 0, Number(remoteState.seq[key]) || 0);
     });
+    if (remoteState.censusSummary) merged.censusSummary = remoteState.censusSummary;
     return merged;
   }
 
@@ -512,24 +515,27 @@
     if (saveTimer) window.clearTimeout(saveTimer);
     saveTimer = window.setTimeout(function () {
       var localSnapshot = JSON.parse(JSON.stringify(state));
-      supabaseClient.from('workspaces')
-        .select('state')
-        .eq('id', currentHospitalId)
-        .single()
-        .then(function (latest) {
-          var remote = latest && latest.data ? normalizeState(latest.data.state) : null;
-          if (remote) {
-            state = mergeWorkspace(state, remote);
-            localSnapshot = JSON.parse(JSON.stringify(state));
-            renderNotificationStack(false);
-          }
-          return supabaseClient.from('workspaces')
-            .update({ state: localSnapshot, updated_at: new Date().toISOString() })
-            .eq('id', currentHospitalId);
-        })
-        .then(function (result) {
-          if (result && result.error) toast('Cloud save failed: ' + result.error.message);
-        });
+      savePending = true;
+      supabaseClient.rpc('save_workspace_state', {
+        p_state: localSnapshot,
+        p_role: role
+      }).then(function (result) {
+        savePending = false;
+        if (result && result.error) {
+          toast('Cloud save failed: ' + result.error.message);
+          refreshWorkspaceFromServer(false);
+          return;
+        }
+        var next = normalizeState(result.data);
+        if (next) {
+          state = next;
+          renderNotificationStack(false);
+        }
+      }).catch(function () {
+        savePending = false;
+        toast('Cloud save failed. Check your connection.');
+        refreshWorkspaceFromServer(false);
+      });
     }, 250);
   }
 
@@ -1096,6 +1102,9 @@
   }
 
   function censusToday(key) {
+    if (state.censusSummary && state.censusSummary[key] != null) {
+      return Number(state.censusSummary[key]) || 0;
+    }
     return state.patients.filter(function (p) {
       return p.census && isToday(p.census[key]);
     }).length;
@@ -1121,7 +1130,9 @@
       date.textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
     }
     if (!target) return;
-    var inpatients = state.patients.filter(isInpatient).length;
+    var inpatients = state.censusSummary && state.censusSummary.inpatients != null
+      ? Number(state.censusSummary.inpatients) || 0
+      : state.patients.filter(isInpatient).length;
     var tiles = [
       { cls: 'inpatient', icon: 'i-users', value: inpatients, label: 'Total in-patients' },
       { cls: 'opd', icon: 'i-stethoscope', value: censusToday('opdAt'), label: 'OPD patients served' },
@@ -1375,7 +1386,7 @@
 
   function requestCard(req) {
     var patient = patientById(req.patientId);
-    var patientName = patient ? patient.name : 'Unknown patient';
+    var patientName = patient ? patient.name : (role === 'flow' ? 'Unknown patient' : 'Restricted patient record');
     var patientMeta = patient ? (patient.mrn + ' · ' + (patient.location || deptLabel(patient.stage))) : '';
     var recipient = req.to === role;
     var sender = req.from === role;
@@ -3703,34 +3714,38 @@
   }
 
   async function loadWorkspaceState() {
-    var result = await supabaseClient.from('workspaces')
-      .select('state')
-      .eq('id', currentHospitalId)
-      .single();
-    if (result.error) throw new Error('Could not load the shared workspace.');
-    state = normalizeState(result.data.state) || emptyState();
+    var result = await supabaseClient.rpc('get_workspace_state', { p_role: role });
+    if (result.error) throw new Error(result.error.message || 'Could not load the shared workspace.');
+    state = normalizeState(result.data) || emptyState();
     if (purgeTrashData(state)) save();
     remoteReady = true;
   }
 
+  async function refreshWorkspaceFromServer(showToast) {
+    if (!supabaseClient || !currentHospitalId) return;
+    var result = await supabaseClient.rpc('get_workspace_state', { p_role: role });
+    if (result.error || !result.data) return;
+    var incoming = normalizeState(result.data);
+    if (!incoming) return;
+    var next = savePending ? mergeWorkspace(state, incoming) : incoming;
+    if (JSON.stringify(next) === JSON.stringify(state)) return;
+    state = next;
+    render();
+    announceNewNotifications();
+    if (showToast) toast('Workspace updated by another department.');
+  }
+
   function subscribeWorkspace() {
     if (!supabaseClient || workspaceChannel) return;
-    workspaceChannel = supabaseClient.channel('workspace-' + currentHospitalId)
+    workspaceChannel = supabaseClient.channel('workspace-revisions-' + currentHospitalId)
       .on('postgres_changes', {
-        event: 'UPDATE',
+        event: '*',
         schema: 'public',
-        table: 'workspaces',
-        filter: 'id=eq.' + currentHospitalId
-      }, function (payload) {
-        if (!remoteReady || !payload || !payload.new) return;
-        var incoming = normalizeState(payload.new.state);
-        if (!incoming) return;
-        var merged = mergeWorkspace(state, incoming);
-        if (JSON.stringify(merged) === JSON.stringify(state)) return;
-        state = merged;
-        render();
-        announceNewNotifications();
-        toast('Workspace updated by another department.');
+        table: 'workspace_revisions',
+        filter: 'hospital_id=eq.' + currentHospitalId
+      }, function () {
+        if (!remoteReady) return;
+        refreshWorkspaceFromServer(true);
       })
       .subscribe();
   }
