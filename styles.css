@@ -37,6 +37,15 @@
   --obgyn: #a21caf;
   --obgyn-soft: #fdf4ff;
   --obgyn-line: #f5d0fe;
+  --admitting: #0369a1;
+  --admitting-soft: #e0f2fe;
+  --admitting-line: #bae6fd;
+  --csr: #92400e;
+  --csr-soft: #fffbeb;
+  --csr-line: #fde68a;
+  --medrec: #475569;
+  --medrec-soft: #f8fafc;
+  --medrec-line: #e2e8f0;
   --lab: #0e7490;
   --lab-soft: #ecfeff;
   --lab-line: #a5f3fc;
@@ -230,6 +239,53 @@ svg:not(.svg-sprite) {
 .mobile-menu .btn { margin-top: 8px; }
 
 /* ============================================================
+   Sign in
+   ============================================================ */
+.auth-gate {
+  position: fixed; inset: 0; z-index: 10000;
+  display: grid; place-items: center; padding: 20px;
+  background:
+    radial-gradient(circle at 80% 10%, rgba(20, 184, 166, .2), transparent 32%),
+    linear-gradient(145deg, #071d31, #0b2b4a 55%, #0f4c67);
+}
+.auth-gate[hidden] { display: none; }
+.auth-card {
+  width: min(390px, 100%);
+  padding: 28px;
+  background: #fff; border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .3);
+}
+.auth-mark {
+  width: 48px; height: 48px; border-radius: 13px;
+  display: grid; place-items: center;
+  background: var(--navy); color: #fff; margin-bottom: 14px;
+}
+.auth-mark svg { width: 29px; height: 29px; }
+.auth-card h1 { margin: 0 0 .25rem; font-size: 1.35rem; letter-spacing: -.03em; }
+.auth-sub { margin: 0 0 20px; color: var(--muted); font-size: .8rem; }
+.auth-card label {
+  display: block; margin: 0 0 .4rem;
+  color: var(--ink-2); font-size: .72rem; font-weight: 800;
+}
+.auth-card input {
+  width: 100%; margin-bottom: 14px; padding: 10px 11px;
+  border: 1px solid var(--line-2); border-radius: 9px;
+  color: var(--ink); background: #fff; font: inherit; font-size: .82rem;
+}
+.auth-card input:focus { outline: 2px solid rgba(15, 111, 143, .25); border-color: var(--primary); }
+.auth-error {
+  margin: 0 0 12px; padding: 8px 10px;
+  color: var(--danger); background: var(--p1-soft);
+  border: 1px solid #fecdca; border-radius: 8px;
+  font-size: .72rem; font-weight: 700;
+}
+.auth-submit { width: 100%; justify-content: center; }
+.auth-note { margin: 14px 0 0; color: var(--muted); font-size: .68rem; text-align: center; }
+.role-signout { margin-left: auto; color: var(--muted); font-size: .72rem; }
+.role-pill.account-pill { cursor: default; background: #f8fafc; color: var(--navy); font-weight: 800; }
+.role-pill.account-pill svg { color: var(--primary); }
+
+/* ============================================================
    Role strip
    ============================================================ */
 .role-strip {
@@ -261,6 +317,9 @@ svg:not(.svg-sprite) {
 .role-pill[data-set-role="pharmacy"][aria-pressed="true"] { background: var(--pharmacy); }
 .role-pill[data-set-role="billing"][aria-pressed="true"] { background: var(--billing); }
 .role-pill[data-set-role="opd"][aria-pressed="true"] { background: var(--opd); }
+.role-pill[data-set-role="admitting"][aria-pressed="true"] { background: var(--admitting); }
+.role-pill[data-set-role="csr"][aria-pressed="true"] { background: var(--csr); }
+.role-pill[data-set-role="medrec"][aria-pressed="true"] { background: var(--medrec); }
 .role-pill[data-set-role="or"][aria-pressed="true"] { background: var(--or); }
 .role-pill[data-set-role="obgyn"][aria-pressed="true"] { background: var(--obgyn); }
 .role-pill[data-set-role="lab"][aria-pressed="true"] { background: var(--lab); }
@@ -408,6 +467,9 @@ main:focus { outline: none; }
 .board-col.col-pharmacy { --dept: var(--pharmacy); --dept-soft: var(--pharmacy-soft); --dept-line: var(--pharmacy-line); }
 .board-col.col-billing { --dept: var(--billing); --dept-soft: var(--billing-soft); --dept-line: var(--billing-line); }
 .board-col.col-opd { --dept: var(--opd); --dept-soft: var(--opd-soft); --dept-line: var(--opd-line); }
+.board-col.col-admitting { --dept: var(--admitting); --dept-soft: var(--admitting-soft); --dept-line: var(--admitting-line); }
+.board-col.col-csr { --dept: var(--csr); --dept-soft: var(--csr-soft); --dept-line: var(--csr-line); }
+.board-col.col-medrec { --dept: var(--medrec); --dept-soft: var(--medrec-soft); --dept-line: var(--medrec-line); }
 .board-col.col-or { --dept: var(--or); --dept-soft: var(--or-soft); --dept-line: var(--or-line); }
 .board-col.col-obgyn { --dept: var(--obgyn); --dept-soft: var(--obgyn-soft); --dept-line: var(--obgyn-line); }
 .board-col.col-lab { --dept: var(--lab); --dept-soft: var(--lab-soft); --dept-line: var(--lab-line); }
@@ -593,6 +655,9 @@ main:focus { outline: none; }
 .census-copy strong { display: block; font-size: 1.7rem; line-height: 1; letter-spacing: -.04em; }
 .census-copy span { display: block; margin-top: .35rem; color: var(--muted); font-size: .72rem; font-weight: 700; line-height: 1.3; }
 .census-tile.opd { --metric: var(--opd); --metric-soft: var(--opd-soft); }
+.census-tile.admitting { --metric: var(--admitting); --metric-soft: var(--admitting-soft); }
+.census-tile.csr { --metric: var(--csr); --metric-soft: var(--csr-soft); }
+.census-tile.medrec { --metric: var(--medrec); --metric-soft: var(--medrec-soft); }
 .census-tile.er { --metric: var(--er); --metric-soft: var(--er-soft); }
 .census-tile.or { --metric: var(--or); --metric-soft: var(--or-soft); }
 .census-tile.obgyn { --metric: var(--obgyn); --metric-soft: var(--obgyn-soft); }
@@ -715,6 +780,9 @@ main:focus { outline: none; }
 .dept-chip.pharmacy { background: var(--pharmacy-soft); color: var(--pharmacy); }
 .dept-chip.billing { background: var(--billing-soft); color: var(--billing); }
 .dept-chip.opd { background: var(--opd-soft); color: var(--opd); }
+.dept-chip.admitting { background: var(--admitting-soft); color: var(--admitting); }
+.dept-chip.csr { background: var(--csr-soft); color: var(--csr); }
+.dept-chip.medrec { background: var(--medrec-soft); color: var(--medrec); }
 .dept-chip.or { background: var(--or-soft); color: var(--or); }
 .dept-chip.obgyn { background: var(--obgyn-soft); color: var(--obgyn); }
 .dept-chip.lab { background: var(--lab-soft); color: var(--lab); }
@@ -963,6 +1031,9 @@ main:focus { outline: none; }
 .snapshot.pharmacy .snapshot-head { color: var(--pharmacy); }
 .snapshot.billing .snapshot-head { color: var(--billing); }
 .snapshot.opd .snapshot-head { color: var(--opd); }
+.snapshot.admitting .snapshot-head { color: var(--admitting); }
+.snapshot.csr .snapshot-head { color: var(--csr); }
+.snapshot.medrec .snapshot-head { color: var(--medrec); }
 .snapshot.or .snapshot-head { color: var(--or); }
 .snapshot.obgyn .snapshot-head { color: var(--obgyn); }
 .snapshot.lab .snapshot-head { color: var(--lab); }
@@ -1117,6 +1188,9 @@ main:focus { outline: none; }
 .timeline-dot.pharmacy { color: var(--pharmacy); border-color: var(--pharmacy-line); background: var(--pharmacy-soft); }
 .timeline-dot.billing { color: var(--billing); border-color: var(--billing-line); background: var(--billing-soft); }
 .timeline-dot.opd { color: var(--opd); border-color: var(--opd-line); background: var(--opd-soft); }
+.timeline-dot.admitting { color: var(--admitting); border-color: var(--admitting-line); background: var(--admitting-soft); }
+.timeline-dot.csr { color: var(--csr); border-color: var(--csr-line); background: var(--csr-soft); }
+.timeline-dot.medrec { color: var(--medrec); border-color: var(--medrec-line); background: var(--medrec-soft); }
 .timeline-dot.or { color: var(--or); border-color: var(--or-line); background: var(--or-soft); }
 .timeline-dot.obgyn { color: var(--obgyn); border-color: var(--obgyn-line); background: var(--obgyn-soft); }
 .timeline-dot.lab { color: var(--lab); border-color: var(--lab-line); background: var(--lab-soft); }
@@ -1147,6 +1221,9 @@ main:focus { outline: none; }
 .guide-card.dept-pharmacy { --dept: var(--pharmacy); --dept-soft: var(--pharmacy-soft); }
 .guide-card.dept-billing { --dept: var(--billing); --dept-soft: var(--billing-soft); }
 .guide-card.dept-opd { --dept: var(--opd); --dept-soft: var(--opd-soft); }
+.guide-card.dept-admitting { --dept: var(--admitting); --dept-soft: var(--admitting-soft); }
+.guide-card.dept-csr { --dept: var(--csr); --dept-soft: var(--csr-soft); }
+.guide-card.dept-medrec { --dept: var(--medrec); --dept-soft: var(--medrec-soft); }
 .guide-card.dept-or { --dept: var(--or); --dept-soft: var(--or-soft); }
 .guide-card.dept-obgyn { --dept: var(--obgyn); --dept-soft: var(--obgyn-soft); }
 .guide-card.dept-lab { --dept: var(--lab); --dept-soft: var(--lab-soft); }
@@ -1161,6 +1238,9 @@ main:focus { outline: none; }
 .dept-icon.dept-pharmacy { background: var(--pharmacy-soft); color: var(--pharmacy); }
 .dept-icon.dept-billing { background: var(--billing-soft); color: var(--billing); }
 .dept-icon.dept-opd { background: var(--opd-soft); color: var(--opd); }
+.dept-icon.dept-admitting { background: var(--admitting-soft); color: var(--admitting); }
+.dept-icon.dept-csr { background: var(--csr-soft); color: var(--csr); }
+.dept-icon.dept-medrec { background: var(--medrec-soft); color: var(--medrec); }
 .dept-icon.dept-or { background: var(--or-soft); color: var(--or); }
 .dept-icon.dept-obgyn { background: var(--obgyn-soft); color: var(--obgyn); }
 .dept-icon.dept-lab { background: var(--lab-soft); color: var(--lab); }

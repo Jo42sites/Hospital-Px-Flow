@@ -7,34 +7,40 @@
 
   var STATE_KEY = 'careflow-demo-v1';
   var ROLE_KEY = 'careflow-role';
+  var SUPABASE_URL = 'https://ajwlfuaiuihnlyfjmqfw.supabase.co';
+  var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFqd2xmdWFpdWlobmx5ZmptcWZ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyNDkzMTAsImV4cCI6MjExMjgyNTMxMH0.Q4COKeTo703zQLfbvBizwDs3rZ5kErH2njXvfahmDbg';
+  var WORKSPACE_ID = 'hospital-px-flow';
   var VERSION = 2;
   var TRASH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
   var MAX_REQUEST_ATTACHMENTS = 3;
   var MAX_ATTACHMENT_BYTES = 600 * 1024;
 
   var DEPTS = {
-    opd: { key: 'opd', name: 'OPD', short: 'OPD', icon: 'i-stethoscope', desc: 'Consult, screen, refer' },
+    admitting: { key: 'admitting', name: 'Admitting', short: 'Admitting', icon: 'i-user', desc: 'Register, admit, assign' },
     er: { key: 'er', name: 'Emergency', short: 'ER', icon: 'i-er', desc: 'Triage, stabilize, decide' },
-    or: { key: 'or', name: 'Operating Room', short: 'OR', icon: 'i-activity', desc: 'Prepare, operate, recover' },
-    obgyn: { key: 'obgyn', name: 'OB-GYNE', short: 'OB-GYNE', icon: 'i-venus', desc: 'Prenatal, labor, delivery, gyne' },
-    lab: { key: 'lab', name: 'Laboratory', short: 'Lab', icon: 'i-flask', desc: 'Collect, process, result' },
     ward: { key: 'ward', name: 'Ward', short: 'Ward', icon: 'i-bed', desc: 'Admit, plan, reassess' },
+    opd: { key: 'opd', name: 'OPD', short: 'OPD', icon: 'i-stethoscope', desc: 'Consult, screen, refer' },
+    csr: { key: 'csr', name: 'CSR', short: 'CSR', icon: 'i-box', desc: 'Supplies, sterile processing' },
+    lab: { key: 'lab', name: 'Laboratory', short: 'LAB', icon: 'i-flask', desc: 'Collect, process, result' },
     pharmacy: { key: 'pharmacy', name: 'Pharmacy', short: 'Pharmacy', icon: 'i-pill', desc: 'Review, prepare, dispense' },
-    billing: { key: 'billing', name: 'Billing', short: 'Billing', icon: 'i-wallet', desc: 'Verify, post, clear' }
+    billing: { key: 'billing', name: 'Billing', short: 'Billing', icon: 'i-wallet', desc: 'Verify, post, clear' },
+    medrec: { key: 'medrec', name: 'Medical Records', short: 'Med Records', icon: 'i-doc', desc: 'Charts, abstracts, releases' }
   };
   var FLOW = { key: 'flow', name: 'Flow desk', short: 'Flow desk', icon: 'i-flow', desc: 'Oversee every handoff' };
   var ROLES = {
-    opd: DEPTS.opd, er: DEPTS.er, or: DEPTS.or, obgyn: DEPTS.obgyn, lab: DEPTS.lab,
-    ward: DEPTS.ward, pharmacy: DEPTS.pharmacy, billing: DEPTS.billing, flow: FLOW
+    admitting: DEPTS.admitting, er: DEPTS.er, ward: DEPTS.ward, opd: DEPTS.opd,
+    csr: DEPTS.csr, lab: DEPTS.lab, pharmacy: DEPTS.pharmacy, billing: DEPTS.billing,
+    medrec: DEPTS.medrec, flow: FLOW
   };
   var STAGES = {
-    opd: DEPTS.opd, er: DEPTS.er, or: DEPTS.or, obgyn: DEPTS.obgyn, lab: DEPTS.lab,
-    ward: DEPTS.ward, pharmacy: DEPTS.pharmacy, billing: DEPTS.billing,
+    admitting: DEPTS.admitting, er: DEPTS.er, ward: DEPTS.ward, opd: DEPTS.opd,
+    csr: DEPTS.csr, lab: DEPTS.lab, pharmacy: DEPTS.pharmacy, billing: DEPTS.billing,
+    medrec: DEPTS.medrec,
     discharged: { key: 'discharged', name: 'Discharged', short: 'Discharged', icon: 'i-check', desc: 'Visit complete' },
     transferred: { key: 'transferred', name: 'Transferred', short: 'Transferred', icon: 'i-arrow-right', desc: 'Transferred to another facility' }
   };
-  var ORDER = ['opd', 'er', 'ward', 'or', 'obgyn', 'lab', 'pharmacy', 'billing'];
-  var ROLE_ORDER = ['opd', 'er', 'ward', 'or', 'obgyn', 'lab', 'pharmacy', 'billing', 'flow'];
+  var ORDER = ['admitting', 'er', 'ward', 'opd', 'csr', 'lab', 'pharmacy', 'billing', 'medrec'];
+  var ROLE_ORDER = ['admitting', 'er', 'ward', 'opd', 'csr', 'lab', 'pharmacy', 'billing', 'medrec', 'flow'];
 
   var PRIORITIES = {
     p1: { label: 'P1', full: 'P1 — critical', cls: 'p1' },
@@ -65,6 +71,10 @@
   var ER_DISPOSITIONS = { undecided: 'Undecided', admit: 'Admit to ward', discharge: 'Treat and discharge', transfer: 'Transfer' };
   var OPD_DISPOSITIONS = { close: 'Close visit', admit: 'Admit', refer: 'Refer', transfer: 'Transfer' };
   var STAGE_INFO = {
+    admitting: {
+      desc: 'Registration, admission details, and initial assignment.',
+      next: 'Admit and assign the patient.'
+    },
     opd: {
       desc: 'Outpatient consultation, screening, and referral.',
       next: 'Consult, treat, or refer.'
@@ -72,6 +82,14 @@
     er: {
       desc: 'Triage, stabilize, and decide the disposition.',
       next: 'Admit, discharge, or transfer.'
+    },
+    csr: {
+      desc: 'Central supply requests, sterile packs, and equipment.',
+      next: 'Prepare and issue requested items.'
+    },
+    medrec: {
+      desc: 'Chart requests, abstracts, certifications, and record releases.',
+      next: 'Process and release the requested record.'
     },
     or: {
       desc: 'Surgical procedures and recovery.',
@@ -120,8 +138,9 @@
     billing: ['Coverage details are shared with the requesting department.', 'Balance is calculated from running charges minus deposits.', 'Clearance status tells the team whether discharge can proceed.']
   };
   var NEXT_DEPT = {
-    opd: 'ward', er: 'ward', or: 'ward', obgyn: 'ward', lab: 'ward',
-    ward: 'pharmacy', pharmacy: 'billing', billing: 'discharged'
+    admitting: 'ward', er: 'ward', ward: 'pharmacy', opd: 'ward', csr: 'ward',
+    lab: 'ward', pharmacy: 'billing', billing: 'discharged', medrec: 'ward',
+    or: 'ward', obgyn: 'ward'
   };
   var ACTOR_VERB = { accept: 'accepted', decline: 'declined', done: 'completed', cancel: 'cancelled' };
 
@@ -253,7 +272,10 @@
       ward: { bed: '', consultant: '', diagnosis: '', allergies: fields.allergies || '', note: '', precautions: [], erImport: '', erImportedAt: null, updatedAt: null },
       pharmacy: { orders: '', status: 'Pending review', note: '', updatedAt: null },
       billing: { coverage: 'Self-pay', philhealth: '', hmo: '', running: 0, deposit: 0, status: 'For review', note: '', updatedAt: null },
-      census: { opdAt: null, erAt: null, wardAt: null, orAt: null, obgynAt: null, labAt: null, pharmacyAt: null, billingAt: null, surgeryAt: null, deliveryAt: null, animalBiteAt: null, admittedAt: null, dischargedAt: null, transferredAt: null }
+      admitting: { admissionType: 'ER admission', attending: '', assignment: '', status: 'For admission', note: '', updatedAt: null },
+      csr: { requestType: 'Supplies', item: '', quantity: '', status: 'Requested', note: '', updatedAt: null },
+      medrec: { requestType: 'Chart request', requestedBy: '', status: 'Requested', note: '', updatedAt: null },
+      census: { admittingAt: null, erAt: null, wardAt: null, opdAt: null, csrAt: null, labAt: null, pharmacyAt: null, billingAt: null, medrecAt: null, orAt: null, obgynAt: null, surgeryAt: null, deliveryAt: null, animalBiteAt: null, admittedAt: null, dischargedAt: null, transferredAt: null }
     };
     return p;
   }
@@ -282,13 +304,19 @@
       p.ward = p.ward || {};
       p.pharmacy = p.pharmacy || {};
       p.billing = p.billing || {};
+      p.admitting = p.admitting || {};
+      p.csr = p.csr || {};
+      p.medrec = p.medrec || {};
       p.census = p.census || {};
       if (!Array.isArray(p.ward.precautions)) p.ward.precautions = [];
       if (p.ward.erImport == null) p.ward.erImport = '';
       if (p.ward.erImportedAt == null) p.ward.erImportedAt = null;
       var since = p.stageSince || p.createdAt || nowIso();
+      if (p.stage === 'admitting' && !p.census.admittingAt) p.census.admittingAt = since;
       if (p.stage === 'opd' && !p.census.opdAt) p.census.opdAt = since;
       if (p.stage === 'er' && !p.census.erAt) p.census.erAt = since;
+      if (p.stage === 'csr' && !p.census.csrAt) p.census.csrAt = since;
+      if (p.stage === 'medrec' && !p.census.medrecAt) p.census.medrecAt = since;
       if (p.stage === 'or' && !p.census.orAt) p.census.orAt = since;
       if (p.stage === 'obgyn' && !p.census.obgynAt) p.census.obgynAt = since;
       if (p.stage === 'lab' && !p.census.labAt) p.census.labAt = since;
@@ -378,12 +406,16 @@
     return fresh;
   }
 
-  var state = loadState();
-  var role = 'er';
-  try {
-    var savedRole = sessionStorage.getItem(ROLE_KEY);
-    if (savedRole && ROLES[savedRole]) role = savedRole;
-  } catch (err) { /* ignore */ }
+  var supabaseClient = window.supabase && window.supabase.createClient
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+    : null;
+  var state = emptyState();
+  var role = 'admitting';
+  var currentProfile = null;
+  var currentUserEmail = '';
+  var remoteReady = false;
+  var saveTimer = null;
+  var workspaceChannel = null;
 
   var currentRoute = { view: 'board' };
   var chartTab = 'overview';
@@ -404,11 +436,17 @@
      Persistence + small helpers
      ------------------------------------------------------------ */
   function save() {
-    try {
-      localStorage.setItem(STATE_KEY, JSON.stringify(state));
-    } catch (err) {
-      toast('This browser blocked local storage. Changes are only in this tab.');
-    }
+    if (!remoteReady || !supabaseClient) return;
+    if (saveTimer) window.clearTimeout(saveTimer);
+    saveTimer = window.setTimeout(function () {
+      var snapshot = JSON.parse(JSON.stringify(state));
+      supabaseClient.from('workspaces')
+        .update({ state: snapshot, updated_at: new Date().toISOString() })
+        .eq('id', WORKSPACE_ID)
+        .then(function (result) {
+          if (result.error) toast('Cloud save failed: ' + result.error.message);
+        });
+    }, 250);
   }
 
   function logActivity(patientId, dept, text, at) {
@@ -649,18 +687,22 @@
 
   function renderRole() {
     var pills = $('#rolePills');
-    if (pills) {
-      pills.innerHTML = ROLE_ORDER.map(function (key) {
-        var def = ROLES[key];
-        var count = key === 'flow'
-          ? state.requests.filter(function (r) { return r.status === 'new' || r.status === 'accepted'; }).length
-          : state.requests.filter(function (r) { return r.to === key && (r.status === 'new' || r.status === 'accepted'); }).length;
-        return '<button type="button" class="role-pill" data-set-role="' + key + '" aria-pressed="' + (role === key) + '">' +
-          deptIcon(key) + '<span>' + esc(def.short) + '</span>' +
-          (count ? '<span class="role-count" aria-label="' + count + ' open request' + (count === 1 ? '' : 's') + '">' + count + '</span>' : '') +
-          '</button>';
-      }).join('');
+    var signOut = $('#signOutBtn');
+    if (!pills) return;
+    if (!currentProfile) {
+      pills.innerHTML = '';
+      if (signOut) signOut.hidden = true;
+      return;
     }
+    var def = ROLES[role] || FLOW;
+    var count = role === 'flow'
+      ? state.requests.filter(function (r) { return r.status === 'new' || r.status === 'accepted'; }).length
+      : state.requests.filter(function (r) { return r.to === role && (r.status === 'new' || r.status === 'accepted'); }).length;
+    pills.innerHTML = '<span class="role-pill account-pill" title="' + esc(currentUserEmail) + '">' +
+      deptIcon(role) + '<span>' + esc(def.short) + '</span>' +
+      (count ? '<span class="role-count" aria-label="' + count + ' open request' + (count === 1 ? '' : 's') + '">' + count + '</span>' : '') +
+      '</span>';
+    if (signOut) signOut.hidden = false;
   }
 
   function renderNav() {
@@ -843,8 +885,9 @@
   }
 
   var CENSUS_KEYS = {
-    opd: 'opdAt', er: 'erAt', ward: 'wardAt', or: 'orAt', obgyn: 'obgynAt',
-    lab: 'labAt', pharmacy: 'pharmacyAt', billing: 'billingAt'
+    admitting: 'admittingAt', er: 'erAt', ward: 'wardAt', opd: 'opdAt',
+    csr: 'csrAt', lab: 'labAt', pharmacy: 'pharmacyAt', billing: 'billingAt',
+    medrec: 'medrecAt'
   };
 
   function markDeptCensus(p, dept, at) {
@@ -863,7 +906,7 @@
     if (!target) return;
     if (role !== 'flow') {
       target.innerHTML = '<div class="restricted-card">' + deptIcon('i-lock') +
-        '<h2>Flow desk only</h2><p>Switch to the Flow desk role to view the daily census.</p></div>';
+        '<h2>Flow desk only</h2><p>Sign in with the Flow desk account to view the daily census.</p></div>';
       return;
     }
     var inpatients = state.patients.filter(isInpatient).length;
@@ -873,16 +916,15 @@
       });
     }).length;
     var tiles = [
-      { cls: 'opd', icon: 'i-stethoscope', value: censusToday('opdAt'), label: 'OPD served' },
+      { cls: 'admitting', icon: 'i-user', value: censusToday('admittingAt'), label: 'Admitting served' },
       { cls: 'er', icon: 'i-er', value: censusToday('erAt'), label: 'ER visits' },
       { cls: 'ward', icon: 'i-bed', value: censusToday('wardAt'), label: 'Ward served' },
-      { cls: 'or', icon: 'i-activity', value: censusToday('orAt'), label: 'OR patients' },
-      { cls: 'obgyn', icon: 'i-venus', value: censusToday('obgynAt'), label: 'OB-GYNE served' },
-      { cls: 'lab', icon: 'i-flask', value: censusToday('labAt'), label: 'Laboratory' },
+      { cls: 'opd', icon: 'i-stethoscope', value: censusToday('opdAt'), label: 'OPD served' },
+      { cls: 'csr', icon: 'i-box', value: censusToday('csrAt'), label: 'CSR served' },
+      { cls: 'lab', icon: 'i-flask', value: censusToday('labAt'), label: 'LAB served' },
       { cls: 'pharmacy', icon: 'i-pill', value: censusToday('pharmacyAt'), label: 'Pharmacy served' },
       { cls: 'billing', icon: 'i-wallet', value: censusToday('billingAt'), label: 'Billing served' },
-      { cls: 'or', icon: 'i-activity', value: censusToday('surgeryAt'), label: 'Surgery operations' },
-      { cls: 'obgyn', icon: 'i-heart', value: censusToday('deliveryAt'), label: 'OB-GYNE deliveries' },
+      { cls: 'medrec', icon: 'i-doc', value: censusToday('medrecAt'), label: 'Medical Records served' },
       { cls: 'animal', icon: 'i-alert', value: censusToday('animalBiteAt'), label: 'Animal bites' },
       { cls: 'admission', icon: 'i-plus', value: censusToday('admittedAt'), label: 'Total admissions' },
       { cls: 'discharge', icon: 'i-check', value: censusToday('dischargedAt'), label: 'Discharges' },
@@ -1278,7 +1320,16 @@
     var title = 'Not recorded yet';
     var sub = '';
     var updated = data.updatedAt ? 'Updated ' + timeAgo(data.updatedAt) : 'No entry';
-    if (dept === 'opd') {
+    if (dept === 'admitting') {
+      title = data.status || 'For admission';
+      sub = (data.admissionType || '') + (data.assignment ? ' · ' + data.assignment : '');
+    } else if (dept === 'csr') {
+      title = data.status || 'No request';
+      sub = (data.requestType || '') + (data.item ? ' · ' + data.item : '');
+    } else if (dept === 'medrec') {
+      title = data.status || 'No request';
+      sub = (data.requestType || '') + (data.requestedBy ? ' · ' + data.requestedBy : '');
+    } else if (dept === 'opd') {
       title = data.visitType === 'animal' ? 'Animal bite' : data.visitType === 'followup' ? 'Follow-up' : 'Consultation';
       sub = data.clinician || '';
     } else if (dept === 'er') {
@@ -1315,6 +1366,22 @@
     var lab = p.lab || {};
     var ward = p.ward || {};
     var billing = p.billing || {};
+    var admitting = p.admitting || {};
+    var csr = p.csr || {};
+    var medrec = p.medrec || {};
+    if (p.stage === 'admitting') {
+      return (admitting.status || 'For admission') +
+        (admitting.admissionType ? ' · ' + admitting.admissionType : '') +
+        (admitting.assignment ? ' · ' + admitting.assignment : '');
+    }
+    if (p.stage === 'csr') {
+      return (csr.requestType || 'CSR') + (csr.status ? ' · ' + csr.status : '') +
+        (csr.item ? ' · ' + csr.item : '');
+    }
+    if (p.stage === 'medrec') {
+      return (medrec.requestType || 'Medical Records') + (medrec.status ? ' · ' + medrec.status : '') +
+        (medrec.requestedBy ? ' · ' + medrec.requestedBy : '');
+    }
     if (p.stage === 'opd') {
       return (opd.visitType === 'animal' ? 'Animal bite' : opd.visitType === 'followup' ? 'Follow-up' : 'Consultation') +
         (opd.clinician ? ' · ' + opd.clinician : '');
@@ -1440,14 +1507,15 @@
     var open = openRequestsFor(p.id).length;
     var tabs = [
       { key: 'overview', label: 'Overview', icon: 'i-flow' },
-      { key: 'opd', label: 'OPD', icon: 'i-stethoscope' },
+      { key: 'admitting', label: 'Admitting', icon: 'i-user' },
       { key: 'er', label: 'ER', icon: 'i-er' },
       { key: 'ward', label: 'Ward', icon: 'i-bed' },
-      { key: 'or', label: 'OR', icon: 'i-activity' },
-      { key: 'obgyn', label: 'OB-GYNE', icon: 'i-venus' },
-      { key: 'lab', label: 'Lab', icon: 'i-flask' },
+      { key: 'opd', label: 'OPD', icon: 'i-stethoscope' },
+      { key: 'csr', label: 'CSR', icon: 'i-box' },
+      { key: 'lab', label: 'LAB', icon: 'i-flask' },
       { key: 'pharmacy', label: 'Pharmacy', icon: 'i-pill' },
       { key: 'billing', label: 'Billing', icon: 'i-wallet' },
+      { key: 'medrec', label: 'Med Records', icon: 'i-doc' },
       { key: 'requests', label: 'Requests', icon: 'i-send', count: open },
       { key: 'activity', label: 'Activity', icon: 'i-clock' }
     ];
@@ -1513,7 +1581,6 @@
     if (editable) return '';
     return '<div class="readonly-note">' + deptIcon('i-info') +
       '<span>View only · only <strong>' + esc(DEPTS[dept].short) + '</strong> can edit.</span>' +
-      '<button class="btn btn-secondary btn-sm" type="button" data-set-role="' + dept + '">Switch to ' + esc(DEPTS[dept].short) + '</button>' +
     '</div>';
   }
 
@@ -1608,6 +1675,123 @@
             '</div>' +
             '<div class="form-actions">' +
               '<button class="btn btn-success" type="submit"' + (editable ? '' : ' disabled') + '>' + deptIcon('i-check') + 'Save ER record</button>' +
+            '</div>' +
+          '</form>' +
+        '</div>' +
+      '</section>' +
+    '</div>';
+  }
+
+  function admittingForm(p) {
+    var editable = canEdit('admitting');
+    var dis = editable ? '' : ' disabled';
+    var data = p.admitting || {};
+    return '<div class="record-layout">' +
+      '<section class="record-card">' + recordHeader(p, 'admitting') +
+        '<div class="record-body">' +
+          readonlyNote('admitting', editable) +
+          '<form data-dept-form="admitting">' +
+            '<div class="form-grid">' +
+              '<div class="field"><label for="admittingType">Admission type</label>' +
+                '<select id="admittingType" name="admissionType"' + dis + '>' +
+                  options([
+                    ['ER admission', 'ER admission'], ['Direct admission', 'Direct admission'],
+                    ['Transfer in', 'Transfer in'], ['Outpatient admission', 'Outpatient admission']
+                  ], data.admissionType || 'ER admission') +
+                '</select></div>' +
+              '<div class="field"><label for="admittingStatus">Status</label>' +
+                '<select id="admittingStatus" name="status"' + dis + '>' +
+                  options([
+                    ['For admission', 'For admission'], ['Admitted', 'Admitted'],
+                    ['On hold', 'On hold'], ['Cancelled', 'Cancelled']
+                  ], data.status || 'For admission') +
+                '</select></div>' +
+              '<div class="field full"><label for="admittingAttending">Attending clinician</label>' +
+                '<input id="admittingAttending" name="attending" maxlength="80" value="' + esc(data.attending || '') + '" placeholder="Attending clinician"' + dis + '></div>' +
+              '<div class="field full"><label for="admittingAssignment">Ward / room assignment</label>' +
+                '<input id="admittingAssignment" name="assignment" maxlength="80" value="' + esc(data.assignment || '') + '" placeholder="e.g. Ward 3 · W-12"' + dis + '></div>' +
+              '<div class="field full"><label for="admittingNote">Admitting note</label>' +
+                '<textarea id="admittingNote" name="note" rows="3" maxlength="500" placeholder="Admission details, coverage, or instructions"' + dis + '>' + esc(data.note || '') + '</textarea></div>' +
+            '</div>' +
+            '<div class="form-actions">' +
+              '<button class="btn btn-success" type="submit"' + (editable ? '' : ' disabled') + '>' + deptIcon('i-check') + 'Save admitting record</button>' +
+            '</div>' +
+          '</form>' +
+        '</div>' +
+      '</section>' +
+    '</div>';
+  }
+
+  function csrForm(p) {
+    var editable = canEdit('csr');
+    var dis = editable ? '' : ' disabled';
+    var data = p.csr || {};
+    return '<div class="record-layout">' +
+      '<section class="record-card">' + recordHeader(p, 'csr') +
+        '<div class="record-body">' +
+          readonlyNote('csr', editable) +
+          '<form data-dept-form="csr">' +
+            '<div class="form-grid">' +
+              '<div class="field"><label for="csrType">Request type</label>' +
+                '<select id="csrType" name="requestType"' + dis + '>' +
+                  options([
+                    ['Supplies', 'Supplies'], ['Sterile pack', 'Sterile pack'],
+                    ['Equipment', 'Equipment'], ['Other', 'Other']
+                  ], data.requestType || 'Supplies') +
+                '</select></div>' +
+              '<div class="field"><label for="csrStatus">Status</label>' +
+                '<select id="csrStatus" name="status"' + dis + '>' +
+                  options([
+                    ['Requested', 'Requested'], ['Preparing', 'Preparing'],
+                    ['Issued', 'Issued'], ['Returned', 'Returned']
+                  ], data.status || 'Requested') +
+                '</select></div>' +
+              '<div class="field full"><label for="csrItem">Item / pack</label>' +
+                '<input id="csrItem" name="item" maxlength="100" value="' + esc(data.item || '') + '" placeholder="Item, sterile pack, or equipment"' + dis + '></div>' +
+              '<div class="field"><label for="csrQuantity">Quantity</label>' +
+                '<input id="csrQuantity" name="quantity" maxlength="20" value="' + esc(data.quantity || '') + '" placeholder="e.g. 2"' + dis + '></div>' +
+              '<div class="field full"><label for="csrNote">CSR note</label>' +
+                '<textarea id="csrNote" name="note" rows="3" maxlength="500" placeholder="Stock, preparation, or issuance note"' + dis + '>' + esc(data.note || '') + '</textarea></div>' +
+            '</div>' +
+            '<div class="form-actions">' +
+              '<button class="btn btn-success" type="submit"' + (editable ? '' : ' disabled') + '>' + deptIcon('i-check') + 'Save CSR record</button>' +
+            '</div>' +
+          '</form>' +
+        '</div>' +
+      '</section>' +
+    '</div>';
+  }
+
+  function medrecForm(p) {
+    var editable = canEdit('medrec');
+    var dis = editable ? '' : ' disabled';
+    var data = p.medrec || {};
+    return '<div class="record-layout">' +
+      '<section class="record-card">' + recordHeader(p, 'medrec') +
+        '<div class="record-body">' +
+          readonlyNote('medrec', editable) +
+          '<form data-dept-form="medrec">' +
+            '<div class="form-grid">' +
+              '<div class="field"><label for="medrecType">Request type</label>' +
+                '<select id="medrecType" name="requestType"' + dis + '>' +
+                  options([
+                    ['Chart request', 'Chart request'], ['Abstract', 'Abstract'],
+                    ['Certification', 'Certification'], ['Transfer records', 'Transfer records'], ['Other', 'Other']
+                  ], data.requestType || 'Chart request') +
+                '</select></div>' +
+              '<div class="field"><label for="medrecStatus">Status</label>' +
+                '<select id="medrecStatus" name="status"' + dis + '>' +
+                  options([
+                    ['Requested', 'Requested'], ['Processing', 'Processing'], ['Released', 'Released']
+                  ], data.status || 'Requested') +
+                '</select></div>' +
+              '<div class="field full"><label for="medrecRequestedBy">Requested by</label>' +
+                '<input id="medrecRequestedBy" name="requestedBy" maxlength="80" value="' + esc(data.requestedBy || '') + '" placeholder="Department, patient, or authorized person"' + dis + '></div>' +
+              '<div class="field full"><label for="medrecNote">Medical Records note</label>' +
+                '<textarea id="medrecNote" name="note" rows="3" maxlength="500" placeholder="Record requested, release details, or blocker"' + dis + '>' + esc(data.note || '') + '</textarea></div>' +
+            '</div>' +
+            '<div class="form-actions">' +
+              '<button class="btn btn-success" type="submit"' + (editable ? '' : ' disabled') + '>' + deptIcon('i-check') + 'Save Medical Records record</button>' +
             '</div>' +
           '</form>' +
         '</div>' +
@@ -1910,7 +2094,7 @@
       '</div>' +
       (reqs.length
         ? '<div class="request-list">' + reqs.map(requestCard).join('') + '</div>'
-        : '<div class="empty-state">' + deptIcon('i-send') + '<h2>No requests yet</h2><p>' + (role === 'flow' ? 'Switch to a department to create requests.' : 'Send the first request to another department from this patient\'s chart.') + '</p></div>') +
+        : '<div class="empty-state">' + deptIcon('i-send') + '<h2>No requests yet</h2><p>' + (role === 'flow' ? 'Sign in with a department account to create requests.' : 'Send the first request to another department from this patient\'s chart.') + '</p></div>') +
     '</div>';
   }
 
@@ -1947,20 +2131,21 @@
       return;
     }
     chartPatientId = p.id;
-    if (['overview', 'opd', 'er', 'or', 'obgyn', 'lab', 'ward', 'pharmacy', 'billing', 'requests', 'activity'].indexOf(chartTab) === -1) {
+    if (['overview', 'admitting', 'er', 'ward', 'opd', 'csr', 'lab', 'pharmacy', 'billing', 'medrec', 'requests', 'activity'].indexOf(chartTab) === -1) {
       chartTab = 'overview';
     }
 
     var panel = '';
     if (chartTab === 'overview') panel = overviewPanel(p);
-    else if (chartTab === 'opd') panel = opdForm(p);
+    else if (chartTab === 'admitting') panel = admittingForm(p);
     else if (chartTab === 'er') panel = erForm(p);
-    else if (chartTab === 'or') panel = orForm(p);
-    else if (chartTab === 'obgyn') panel = obgynForm(p);
-    else if (chartTab === 'lab') panel = labForm(p);
     else if (chartTab === 'ward') panel = wardForm(p);
+    else if (chartTab === 'opd') panel = opdForm(p);
+    else if (chartTab === 'csr') panel = csrForm(p);
+    else if (chartTab === 'lab') panel = labForm(p);
     else if (chartTab === 'pharmacy') panel = pharmacyForm(p);
     else if (chartTab === 'billing') panel = billingForm(p);
+    else if (chartTab === 'medrec') panel = medrecForm(p);
     else if (chartTab === 'requests') panel = requestsPanel(p);
     else if (chartTab === 'activity') panel = activityPanel(p);
 
@@ -1987,7 +2172,7 @@
 
   function openPatientDialog(stage) {
     if (role === 'flow') {
-      toast('Flow desk is view-only. Switch to a department to register a patient.');
+      toast('Flow desk is view-only. Sign in with a department account to register a patient.');
       return;
     }
     var form = $('#patientForm');
@@ -2291,7 +2476,7 @@
 
   function openRequestDialog(patientId, toDept, type) {
     if (role === 'flow') {
-      toast('Flow desk is view-only. Switch to a department to send requests.');
+      toast('Flow desk is view-only. Sign in with a department account to send requests.');
       return;
     }
     var form = $('#requestForm');
@@ -2400,7 +2585,7 @@
     var id = 'pt_' + (++state.seq.patient);
     var mrn = 'MRN-' + (state.seq.mrn++);
     var created = nowIso();
-    var locations = { opd: 'OPD', er: 'ER · Triage', or: 'OR', obgyn: 'OB-GYNE', lab: 'Laboratory', ward: 'Ward', pharmacy: 'Pharmacy', billing: 'Billing' };
+    var locations = { admitting: 'Admitting', er: 'ER · Triage', ward: 'Ward', opd: 'OPD', csr: 'CSR', lab: 'Laboratory', pharmacy: 'Pharmacy', billing: 'Billing', medrec: 'Medical Records', or: 'OR', obgyn: 'OB-GYNE' };
     var patient = blankPatient({
       id: id,
       mrn: mrn,
@@ -2439,7 +2624,42 @@
     var fd = new FormData(form);
     var stamp = nowIso();
     var notice = '';
-    if (dept === 'er') {
+    if (dept === 'admitting') {
+      p.admitting = {
+        admissionType: String(fd.get('admissionType') || 'ER admission'),
+        attending: String(fd.get('attending') || '').trim(),
+        assignment: String(fd.get('assignment') || '').trim(),
+        status: String(fd.get('status') || 'For admission'),
+        note: String(fd.get('note') || '').trim(),
+        updatedAt: stamp
+      };
+      markDeptCensus(p, 'admitting', stamp);
+      logActivity(p.id, 'admitting', 'Admitting record saved — ' + p.admitting.admissionType + ' · ' +
+        p.admitting.status + (p.admitting.attending ? ' · ' + p.admitting.attending : '') + '.');
+    } else if (dept === 'csr') {
+      p.csr = {
+        requestType: String(fd.get('requestType') || 'Supplies'),
+        item: String(fd.get('item') || '').trim(),
+        quantity: String(fd.get('quantity') || '').trim(),
+        status: String(fd.get('status') || 'Requested'),
+        note: String(fd.get('note') || '').trim(),
+        updatedAt: stamp
+      };
+      markDeptCensus(p, 'csr', stamp);
+      logActivity(p.id, 'csr', 'CSR record saved — ' + p.csr.requestType + ' · ' +
+        p.csr.status + (p.csr.item ? ' · ' + p.csr.item : '') + '.');
+    } else if (dept === 'medrec') {
+      p.medrec = {
+        requestType: String(fd.get('requestType') || 'Chart request'),
+        requestedBy: String(fd.get('requestedBy') || '').trim(),
+        status: String(fd.get('status') || 'Requested'),
+        note: String(fd.get('note') || '').trim(),
+        updatedAt: stamp
+      };
+      markDeptCensus(p, 'medrec', stamp);
+      logActivity(p.id, 'medrec', 'Medical Records record saved — ' + p.medrec.requestType + ' · ' +
+        p.medrec.status + (p.medrec.requestedBy ? ' · ' + p.medrec.requestedBy : '') + '.');
+    } else if (dept === 'er') {
       var triage = String(fd.get('triage') || 'p2');
       var disposition = String(fd.get('disposition') || 'undecided');
       p.er = {
@@ -2637,7 +2857,7 @@
 
   function handleRequestAction(reqId, action) {
     if (role === 'flow') {
-      toast('Flow desk is view-only. Switch to a department to act on requests.');
+      toast('Flow desk is view-only. Sign in with a department account to act on requests.');
       return;
     }
     var req = state.requests.find(function (r) { return r.id === reqId; });
@@ -2738,6 +2958,9 @@
     } else {
       if (destination === 'opd') p.location = 'OPD';
       if (destination === 'er') p.location = 'ER · Triage';
+      if (destination === 'admitting') p.location = 'Admitting';
+      if (destination === 'csr') p.location = 'CSR';
+      if (destination === 'medrec') p.location = 'Medical Records';
       if (destination === 'or') p.location = 'OR';
       if (destination === 'obgyn') p.location = 'OB-GYNE';
       if (destination === 'lab') p.location = 'Laboratory';
@@ -2892,7 +3115,7 @@
 
   function restoreTrashEntry(id) {
     if (role === 'flow') {
-      toast('Flow desk is view-only. Switch to a department to restore Trash items.');
+      toast('Flow desk is view-only. Sign in with a department account to restore Trash items.');
       return;
     }
     var entry = state.trash.find(function (item) { return item.id === id; });
@@ -2916,7 +3139,7 @@
 
   function permanentlyDeleteTrashEntry(id) {
     if (role === 'flow') {
-      toast('Flow desk is view-only. Switch to a department to manage Trash.');
+      toast('Flow desk is view-only. Sign in with a department account to manage Trash.');
       return;
     }
     var entry = state.trash.find(function (item) { return item.id === id; });
@@ -2931,7 +3154,7 @@
 
   function emptyTrash() {
     if (role === 'flow') {
-      toast('Flow desk is view-only. Switch to a department to manage Trash.');
+      toast('Flow desk is view-only. Sign in with a department account to manage Trash.');
       return;
     }
     if (!state.trash.length) return;
@@ -2947,7 +3170,7 @@
     var p = patientById(patientId);
     if (!p) return;
     if (!canEditPatientInfo()) {
-      toast('Switch to a department role to edit patient information.');
+      toast('Sign in with a department account to edit patient information.');
       return;
     }
     patientInfoId = p.id;
@@ -3037,7 +3260,157 @@
   /* ------------------------------------------------------------
      Events
      ------------------------------------------------------------ */
+  /* ------------------------------------------------------------
+     Supabase auth + shared workspace
+     ------------------------------------------------------------ */
+  function showAuthGate(message) {
+    var gate = $('#authGate');
+    var error = $('#loginError');
+    if (gate) gate.hidden = false;
+    if (error) {
+      error.hidden = !message;
+      error.textContent = message || '';
+    }
+    var password = $('#loginPassword');
+    if (password) password.value = '';
+  }
+
+  function hideAuthGate() {
+    var gate = $('#authGate');
+    if (gate) gate.hidden = true;
+  }
+
+  async function loadWorkspaceState() {
+    var result = await supabaseClient.from('workspaces')
+      .select('state')
+      .eq('id', WORKSPACE_ID)
+      .single();
+    if (result.error) throw new Error('Could not load the shared workspace.');
+    state = normalizeState(result.data.state) || emptyState();
+    if (purgeTrashData(state)) save();
+    remoteReady = true;
+  }
+
+  function subscribeWorkspace() {
+    if (!supabaseClient || workspaceChannel) return;
+    workspaceChannel = supabaseClient.channel('workspace-' + WORKSPACE_ID)
+      .on('postgres_changes', {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'workspaces',
+        filter: 'id=eq.' + WORKSPACE_ID
+      }, function (payload) {
+        if (!remoteReady || !payload || !payload.new) return;
+        var incoming = normalizeState(payload.new.state);
+        if (!incoming) return;
+        if (JSON.stringify(incoming) === JSON.stringify(state)) return;
+        state = incoming;
+        render();
+        toast('Workspace updated by another department.');
+      })
+      .subscribe();
+  }
+
+  async function bootSession(session) {
+    if (!session) {
+      showAuthGate('');
+      return;
+    }
+    var profileResult = await supabaseClient.from('profiles')
+      .select('department,email')
+      .eq('id', session.user.id)
+      .single();
+    if (profileResult.error || !profileResult.data || !ROLES[profileResult.data.department]) {
+      await supabaseClient.auth.signOut();
+      showAuthGate('This account has no department assigned.');
+      return;
+    }
+    currentProfile = profileResult.data;
+    currentUserEmail = session.user.email || profileResult.data.email || '';
+    role = profileResult.data.department;
+    await loadWorkspaceState();
+    hideAuthGate();
+    renderRole();
+    renderRoute();
+    subscribeWorkspace();
+  }
+
+  function initAuth() {
+    if (!supabaseClient) {
+      showAuthGate('Authentication could not start. Check the connection and reload.');
+      return;
+    }
+    supabaseClient.auth.getSession().then(function (result) {
+      bootSession(result.data && result.data.session);
+    }).catch(function () {
+      showAuthGate('Could not check your session. Reload and try again.');
+    });
+    supabaseClient.auth.onAuthStateChange(function (event) {
+      if (event === 'SIGNED_OUT') {
+        remoteReady = false;
+        currentProfile = null;
+        currentUserEmail = '';
+        state = emptyState();
+        role = 'admitting';
+        renderRole();
+        showAuthGate('');
+      }
+    });
+  }
+
   function bindEvents() {
+    var loginForm = $('#loginForm');
+    if (loginForm) {
+      loginForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        if (!supabaseClient) return;
+        var error = $('#loginError');
+        var submit = $('#loginSubmit');
+        var email = $('#loginEmail').value.trim();
+        var password = $('#loginPassword').value;
+        if (error) { error.hidden = true; error.textContent = ''; }
+        if (submit) {
+          submit.disabled = true;
+          submit.textContent = 'Signing in…';
+        }
+        var result = await supabaseClient.auth.signInWithPassword({ email: email, password: password });
+        if (result.error) {
+          if (error) {
+            error.hidden = false;
+            error.textContent = 'Sign in failed. Check the department email and password.';
+          }
+          if (submit) {
+            submit.disabled = false;
+            submit.textContent = 'Sign in';
+          }
+          return;
+        }
+        try {
+          await bootSession(result.data.session);
+        } catch (err) {
+          if (error) {
+            error.hidden = false;
+            error.textContent = err.message || 'Could not open the shared workspace.';
+          }
+        } finally {
+          if (submit) {
+            submit.disabled = false;
+            submit.textContent = 'Sign in';
+          }
+        }
+      });
+    }
+    var signOutBtn = $('#signOutBtn');
+    if (signOutBtn) {
+      signOutBtn.addEventListener('click', async function () {
+        if (workspaceChannel && supabaseClient) {
+          await supabaseClient.removeChannel(workspaceChannel);
+          workspaceChannel = null;
+        }
+        await supabaseClient.auth.signOut();
+      });
+    }
+
     var menuToggle = $('#menuToggle');
     var mobileMenu = $('#mobileMenu');
     if (menuToggle && mobileMenu) {
@@ -3066,12 +3439,6 @@
     }
 
     document.addEventListener('click', function (e) {
-      var roleBtn = e.target.closest('[data-set-role]');
-      if (roleBtn) {
-        setRole(roleBtn.getAttribute('data-set-role'));
-        return;
-      }
-
       var attachmentBtn = e.target.closest('[data-request-attachment]');
       if (attachmentBtn) {
         openAttachmentViewer(
@@ -3433,24 +3800,6 @@
 
     window.addEventListener('hashchange', renderRoute);
 
-    window.addEventListener('storage', function (e) {
-      if (e.key !== STATE_KEY) return;
-      var beforeUnread = unreadNotificationCount(role);
-      if (e.newValue) {
-        try {
-          var next = normalizeState(JSON.parse(e.newValue));
-          if (next) state = next;
-        } catch (err) { return; }
-      } else {
-        state = emptyState();
-      }
-      render();
-      var afterUnread = unreadNotificationCount(role);
-      toast(afterUnread > beforeUnread
-        ? 'New notification for ' + roleName(role) + '.'
-        : 'Workspace updated from another tab.');
-    });
-
     window.setInterval(function () {
       $$('[data-time-ago]').forEach(function (el) { el.textContent = timeAgo(el.getAttribute('data-time-ago')); });
       $$('[data-duration]').forEach(function (el) { el.textContent = duration(el.getAttribute('data-duration')); });
@@ -3467,5 +3816,5 @@
      Start
      ------------------------------------------------------------ */
   bindEvents();
-  renderRoute();
+  initAuth();
 })();

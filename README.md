@@ -1,27 +1,48 @@
 # CareFlow
 
-A standalone, browser-only demo of coordinated hospital patient flow across
-**OPD, Emergency (ER), Ward, Operating Room (OR), OB-GYNE, Laboratory, Pharmacy, and Billing**.
+A demo of coordinated hospital patient flow across **Admitting, Emergency
+(ER), Ward, OPD, CSR, LAB, Pharmacy, Billing, and Medical Records**, with a
+separate Flow desk account.
 
-CareFlow is a standalone project. It shares no branding, links, styles, or data
-with the Dialysis Companion site.
+CareFlow shares no branding, links, styles, or data with the Dialysis Companion
+site.
 
 > **Demo only.** CareFlow is a workflow prototype, not an EHR, medical device,
-> or billing system. It has no login and is not connected to any hospital
-> system. Data lives in `localStorage` and the workspace starts empty. Never
-> enter real patient data.
+> or billing system. It uses Supabase Auth and a shared Supabase PostgreSQL
+> workspace, but it is not connected to any hospital system. Never enter real
+> patient data.
+
+## Accounts
+
+Each department signs in with its own shared account. Signups are disabled;
+accounts are provisioned by the administrator.
+
+| Account | Department |
+| --- | --- |
+| `admitting@hospitalpxflow.app` | Admitting |
+| `er@hospitalpxflow.app` | ER |
+| `ward@hospitalpxflow.app` | Ward |
+| `opd@hospitalpxflow.app` | OPD |
+| `csr@hospitalpxflow.app` | CSR |
+| `lab@hospitalpxflow.app` | LAB |
+| `pharmacy@hospitalpxflow.app` | Pharmacy |
+| `billing@hospitalpxflow.app` | Billing |
+| `medrec@hospitalpxflow.app` | Medical Records |
+| `flow@hospitalpxflow.app` | Flow desk |
+
+Passwords are kept outside this public repository. The signed-in department
+comes from the account profile and cannot be changed from the site.
 
 ## Run it
 
-No build step or server is needed:
+Serve the folder with any static file server and open `index.html`:
 
 ```bash
-open hospital-flow/index.html
+python3 -m http.server 8765
 ```
 
-Or serve the folder with any static file server and open `index.html`.
-
-The workspace opens with **no patients, requests, or activity**. Register the
+Sign in with a department account. The shared Supabase workspace starts empty.
+Register the
 first patient to begin.
 
 ## What it does
@@ -30,14 +51,15 @@ Each department works from the same patient thread:
 
 | Department | Records it owns | Typical requests it sends |
 | --- | --- | --- |
-| **OPD** | Visit type, clinician, vitals, consult note, disposition | Handoff to Ward, laboratory or imaging, coverage check to Billing |
+| **Admitting** | Admission type, attending clinician, ward/room assignment, status, note | Handoff to Ward, billing or records follow-up |
 | **ER** | Triage, bay, clinician, vitals, ER note, disposition, animal-bite flag | Handoff to Ward, STAT medication to Pharmacy, coverage check to Billing |
 | **Ward** | Bed, consultant, diagnosis, allergies, precautions, care plan | Medication orders to Pharmacy, LOA verification to Billing, document follow-up |
-| **OR** | Case type, procedure, surgeon, room, anesthesia, status | Handoff to Ward, laboratory, medication to Pharmacy |
-| **OB-GYNE** | Case type, status, gravida/para, EDC, clinician, baby outcome, note | Handoff to Ward, laboratory, medication to Pharmacy |
-| **Laboratory** | Tests, specimen, requesting department, status, result note | Result clarification, handoff back to the requesting department |
+| **OPD** | Visit type, clinician, vitals, consult note, disposition | Handoff to Ward, laboratory or imaging, coverage check to Billing |
+| **CSR** | Supply request, sterile pack/equipment, quantity, status, note | Issue confirmation, item follow-up |
+| **LAB** | Tests, specimen, requesting department, status, result note | Result clarification, handoff back to the requesting department |
 | **Pharmacy** | Medication list, dispensing status, counseling note | Posted charges to Billing, order clarification to Ward/ER |
 | **Billing** | Coverage, PhilHealth/HMO references, charges, deposits, clearance | Missing documents, itemized pharmacy charges, discharge clearance, transfer clearance |
+| **Medical Records** | Chart/abstract/certification request, requester, status, note | Release confirmation, record clarification |
 
 Also included:
 
@@ -49,19 +71,17 @@ Also included:
   request shared for that patient. Restricted rows still appear in the folder
   list but show no clinical summary. Registering a patient returns to the board
   instead of automatically opening the record.
-- **Patient chart** — tabbed records for OPD, ER, Ward, OR, OB-GYNE,
-  Laboratory, Pharmacy, and Billing, plus a consolidated overview, request
+- **Patient chart** — tabbed records for Admitting, ER, Ward, OPD, CSR, LAB,
+  Pharmacy, Billing, and Medical Records, plus a consolidated overview, request
   history, and activity trail.
-- **Daily census** — the Flow desk sees today's tally of patients served by OPD,
-  ER, Ward, OR, OB-GYNE, Laboratory, Pharmacy, and Billing, plus surgery
-  operations, OB-GYNE deliveries, animal-bite patients, total admissions,
-  discharges, transfers, total patients served, and total in-patients. A
-  department is counted automatically
+- **Daily census** — the Flow desk sees today's tally of patients served by
+  Admitting, ER, Ward, OPD, CSR, LAB, Pharmacy, Billing, and Medical Records,
+  plus animal-bite patients, total admissions, discharges, transfers, total
+  patients served, and total in-patients. A department is counted automatically
   when a patient is added there, moved there, has its record saved, or marks a
   request for that department as done. In-patients are admitted patients who
-  have not yet been discharged or transferred. They may be in Ward, OR, OB-GYNE,
-  Pharmacy, or Billing, including patients admitted on previous days.
-  Departments do not see the census.
+  have not yet been discharged or transferred, including patients admitted on
+  previous days. Departments do not see the census.
 - **Per-patient activity trail** — every patient action is recorded against that
   patient: registration, department record saves, transfers, requests and their
   responses, discharges, transfers, information edits, and Trash moves or restores.
@@ -75,11 +95,12 @@ Also included:
   600 KB each are stored with the request. The sending department, receiving
   department, and Flow desk can preview images or download files from the
   request.
-- **Role switching** — each department can edit only its own clinical record.
-  Patients can be opened by the department currently handling them, Flow desk, or
-  a department with an open shared request. Any department can also edit shared
-  patient information. The **Flow desk** is view-only oversight: it can see every
-  record, request, alert, and Trash item, but must switch to a department to act.
+- **Department accounts** — each department signs in with its own shared
+  Supabase account. The signed-in profile determines the department and cannot
+  be changed from the site. Patients can be opened by the department currently
+  handling them, Flow desk, or a department with an open shared request. Any
+  department can also edit shared patient information. The **Flow desk** is
+  view-only oversight and must sign in with a department account to act.
 - **Patient information** — any department can change the patient's name, age,
   sex, priority, reason for visit, and allergies. Changes update every department
   view and are recorded in the activity trail.
@@ -109,8 +130,8 @@ Also included:
 - **Trash and restore** — open **Trash** in the top strip to restore a deleted
   patient or delete it permanently. Trash items are automatically and
   permanently deleted 30 days after removal.
-- **Cross-tab sync** — open the page in two tabs to simulate two departments;
-  changes and notifications propagate through the browser's `storage` event.
+- **Shared cloud sync** — departments share one Supabase PostgreSQL workspace.
+  Changes propagate to other signed-in sessions through Supabase Realtime.
 - **Print view** — prints the current board, request list, chart, or guide.
 
 ## Demo walkthrough
@@ -143,7 +164,9 @@ roles. Flow desk can view Trash but not change it.
 
 ## Data model
 
-State is stored under `careflow-demo-v1`:
+State is stored in the Supabase `workspaces` table as JSONB under the
+`hospital-px-flow` workspace. Supabase Auth and Row Level Security protect the
+data; only authenticated department accounts can read or update it.
 
 ```js
 {
@@ -154,13 +177,12 @@ State is stored under `careflow-demo-v1`:
     stage, priority, location, flags,
     createdAt, stageSince, updatedAt,
     lastTransfer: { from, to, at },
-    opd, er, or, obgyn, lab, ward, pharmacy, billing,
+    admitting, er, ward, opd, csr, lab, pharmacy, billing, medrec,
     er.animalBite,
     ward.erImport, ward.erImportedAt,
     census: {
-      opdAt, erAt, wardAt, orAt, obgynAt, labAt, pharmacyAt, billingAt,
-      surgeryAt, deliveryAt, animalBiteAt, admittedAt, dischargedAt,
-      transferredAt
+      admittingAt, erAt, wardAt, opdAt, csrAt, labAt, pharmacyAt, billingAt,
+      medrecAt, animalBiteAt, admittedAt, dischargedAt, transferredAt
     }
   }],
   requests: [{
@@ -184,14 +206,16 @@ different departments.
 
 ## Files
 
-- `index.html` — shell, views, dialogs, SVG icon sprite
-- `styles.css` — standalone design system and responsive layout
-- `app.js` — data model, rendering, permissions, requests, dialogs, sync
+- `index.html` — shell, login gate, views, dialogs, SVG icon sprite
+- `styles.css` — design system, auth screen, and responsive layout
+- `app.js` — Supabase auth, cloud workspace, rendering, permissions, requests
+- `supabase/schema.sql` — tables, trigger, RLS policies, and Realtime setup
 
 ## Limits
 
-- Browser-only demo with no backend, authentication, audit controls, or
-  encryption.
+- Workflow demo using Supabase Auth and a shared PostgreSQL workspace. It does
+  not provide clinical audit controls, medical-device safeguards, or
+  hospital-system integration.
 - Not suitable for real patient information or clinical use.
 - The stage is a simplification: a patient sits in the department that owns the
   next action, which may differ from their physical location.

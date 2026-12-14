@@ -12,6 +12,21 @@
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
+  <div class="auth-gate" id="authGate">
+    <form class="auth-card" id="loginForm">
+      <span class="brand-mark auth-mark" aria-hidden="true"><svg><use href="#i-logo"/></svg></span>
+      <h1>Hospital Px Flow</h1>
+      <p class="auth-sub">Department sign in</p>
+      <label for="loginEmail">Email</label>
+      <input id="loginEmail" type="email" autocomplete="username" required placeholder="department@hospitalpxflow.app">
+      <label for="loginPassword">Password</label>
+      <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Password">
+      <p class="auth-error" id="loginError" role="alert" hidden></p>
+      <button class="btn btn-primary auth-submit" type="submit" id="loginSubmit">Sign in</button>
+      <p class="auth-note">Use the shared account assigned to your department.</p>
+    </form>
+  </div>
+
   <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="i-logo" viewBox="0 0 32 32"><path d="M7 10h9a6 6 0 0 1 6 6v9"/><path d="M19 22l3 3 3-3"/><circle cx="7" cy="10" r="2"/><path d="M7 12v4a4 4 0 0 0 4 4h4"/><path d="M13 3v4M11 5h4"/></symbol>
     <symbol id="i-er" viewBox="0 0 24 24"><path d="M12 3 21 20H3L12 3Z"/><path d="M12 9v5M12 17.2v.1"/></symbol>
@@ -45,6 +60,7 @@
     <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l2.2-6 4.2 12 2.1-6H21"/></symbol>
     <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8Z"/></symbol>
     <symbol id="i-venus" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M12 14v7M9 18h6"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="m21 8-9-5-9 5 9 5 9-5Z"/><path d="M3 8v8l9 5 9-5V8M12 13v8"/></symbol>
     <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></symbol>
     <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="m20 11-8.5 8.5a4 4 0 0 1-5.7-5.7L14.7 5a2.7 2.7 0 0 1 3.8 3.8l-8.9 8.9a1.3 1.3 0 0 1-1.9-1.9l8.2-8.2"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 12l5 5 5-5M5 20h14"/></symbol>
@@ -55,7 +71,7 @@
 
   <div class="demo-strip">
     <div class="shell demo-strip-inner">
-      <p><span class="demo-dot" aria-hidden="true"></span><strong>Demo</strong> <span class="strip-detail">local data only</span></p>
+      <p><span class="demo-dot" aria-hidden="true"></span><strong>Demo</strong> <span class="strip-detail">shared department workspace</span></p>
       <div class="demo-strip-actions">
         <button class="link-btn" type="button" id="printBtn"><svg aria-hidden="true"><use href="#i-print"/></svg> Print view</button>
         <button class="link-btn" type="button" id="trashBtn"><svg aria-hidden="true"><use href="#i-trash"/></svg> Trash <span class="strip-count" id="trashCount" hidden>0</span></button>
@@ -104,8 +120,9 @@
 
   <div class="role-strip">
     <div class="shell role-inner">
-      <span class="role-label">Working as</span>
-      <div class="role-pills" id="rolePills" role="group" aria-label="Switch department role"></div>
+      <span class="role-label" id="roleLabel">Signed in as</span>
+      <div class="role-pills" id="rolePills" role="group" aria-label="Signed-in department"></div>
+      <button class="link-btn role-signout" type="button" id="signOutBtn" hidden>Sign out</button>
     </div>
   </div>
 
@@ -184,7 +201,7 @@
         </div>
       </div>
       <div class="census-grid" id="censusGrid"></div>
-      <p class="inline-note"><svg aria-hidden="true"><use href="#i-info"/></svg> Flow desk view only · daily tally · in-patients include previous-day admissions still in Ward, OR, OB-GYNE, Pharmacy, or Billing.</p>
+      <p class="inline-note"><svg aria-hidden="true"><use href="#i-info"/></svg> Flow desk view only · daily tally · in-patients include previous-day admissions still in the hospital.</p>
     </section>
 
     <!-- ============================= GUIDE ============================= -->
@@ -196,9 +213,9 @@
       </div>
 
       <div class="guide-grid">
-        <article class="guide-card dept-opd">
-          <header><span class="dept-icon"><svg aria-hidden="true"><use href="#i-stethoscope"/></svg></span><div><h2>OPD</h2></div></header>
-          <div class="guide-chips"><span class="chip">Consult</span><span class="chip">Vitals</span><span class="chip">Animal bite</span><span class="chip">Refer</span></div>
+        <article class="guide-card dept-admitting">
+          <header><span class="dept-icon"><svg aria-hidden="true"><use href="#i-user"/></svg></span><div><h2>Admitting</h2></div></header>
+          <div class="guide-chips"><span class="chip">Register</span><span class="chip">Admission</span><span class="chip">Assign</span></div>
         </article>
         <article class="guide-card dept-er">
           <header><span class="dept-icon"><svg aria-hidden="true"><use href="#i-er"/></svg></span><div><h2>Emergency</h2></div></header>
@@ -212,16 +229,16 @@
             <span class="chip">Bed</span><span class="chip">Care plan</span><span class="chip">Precautions</span><span class="chip">Medication</span><span class="chip">Coverage</span>
           </div>
         </article>
-        <article class="guide-card dept-or">
-          <header><span class="dept-icon"><svg aria-hidden="true"><use href="#i-activity"/></svg></span><div><h2>Operating Room</h2></div></header>
-          <div class="guide-chips"><span class="chip">Surgery</span><span class="chip">Recovery</span><span class="chip">Procedure</span></div>
+        <article class="guide-card dept-opd">
+          <header><span class="dept-icon"><svg aria-hidden="true"><use href="#i-stethoscope"/></svg></span><div><h2>OPD</h2></div></header>
+          <div class="guide-chips"><span class="chip">Consult</span><span class="chip">Vitals</span><span class="chip">Animal bite</span><span class="chip">Refer</span></div>
         </article>
-        <article class="guide-card dept-obgyn">
-          <header><span class="dept-icon"><svg aria-hidden="true"><use href="#i-venus"/></svg></span><div><h2>OB-GYNE</h2></div></header>
-          <div class="guide-chips"><span class="chip">Prenatal</span><span class="chip">Labor</span><span class="chip">Delivery</span><span class="chip">Postpartum</span><span class="chip">Gyne</span></div>
+        <article class="guide-card dept-csr">
+          <header><span class="dept-icon"><svg aria-hidden="true"><use href="#i-box"/></svg></span><div><h2>CSR</h2></div></header>
+          <div class="guide-chips"><span class="chip">Supplies</span><span class="chip">Sterile pack</span><span class="chip">Equipment</span></div>
         </article>
         <article class="guide-card dept-lab">
-          <header><span class="dept-icon"><svg aria-hidden="true"><use href="#i-flask"/></svg></span><div><h2>Laboratory</h2></div></header>
+          <header><span class="dept-icon"><svg aria-hidden="true"><use href="#i-flask"/></svg></span><div><h2>LAB</h2></div></header>
           <div class="guide-chips"><span class="chip">Tests</span><span class="chip">Specimen</span><span class="chip">Result</span></div>
         </article>
         <article class="guide-card dept-pharmacy">
@@ -235,6 +252,10 @@
           <div class="guide-chips">
             <span class="chip">Coverage</span><span class="chip">Charges</span><span class="chip">Deposits</span><span class="chip">Clearance</span>
           </div>
+        </article>
+        <article class="guide-card dept-medrec">
+          <header><span class="dept-icon"><svg aria-hidden="true"><use href="#i-doc"/></svg></span><div><h2>Medical Records</h2></div></header>
+          <div class="guide-chips"><span class="chip">Chart request</span><span class="chip">Abstract</span><span class="chip">Certification</span><span class="chip">Release</span></div>
         </article>
       </div>
 
@@ -257,7 +278,7 @@
 
   <footer class="app-footer">
     <div class="shell footer-inner">
-      <p><strong>CareFlow</strong> · standalone demo · data stays in this browser · not a medical record.</p>
+      <p><strong>CareFlow</strong> · demo · shared cloud workspace · not a medical record.</p>
     </div>
   </footer>
 
@@ -292,14 +313,15 @@
           <div class="field">
             <label for="npStage">Starting department</label>
             <select id="npStage" name="stage">
-              <option value="opd">OPD</option>
+              <option value="admitting">Admitting</option>
               <option value="er">Emergency (ER)</option>
               <option value="ward">Ward</option>
-              <option value="or">Operating Room</option>
-              <option value="obgyn">OB-GYNE</option>
-              <option value="lab">Laboratory</option>
+              <option value="opd">OPD</option>
+              <option value="csr">CSR</option>
+              <option value="lab">Laboratory (LAB)</option>
               <option value="pharmacy">Pharmacy</option>
               <option value="billing">Billing</option>
+              <option value="medrec">Medical Records</option>
             </select>
           </div>
           <div class="field">
@@ -595,6 +617,7 @@
     <svg aria-hidden="true"><use href="#i-arrow-up"/></svg>
   </button>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js"></script>
 </body>
 </html>
