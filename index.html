@@ -45,7 +45,9 @@
           <div class="dept-account-row"><strong>Admitting</strong><input type="email" id="regEmail-admitting" data-reg-email="admitting" required placeholder="Email"><input type="password" id="regPassword-admitting" data-reg-password="admitting" minlength="8" required placeholder="Password"></div>
           <div class="dept-account-row"><strong>ER</strong><input type="email" id="regEmail-er" data-reg-email="er" required placeholder="Email"><input type="password" id="regPassword-er" data-reg-password="er" minlength="8" required placeholder="Password"></div>
           <div class="dept-account-row"><strong>Ward</strong><input type="email" id="regEmail-ward" data-reg-email="ward" required placeholder="Email"><input type="password" id="regPassword-ward" data-reg-password="ward" minlength="8" required placeholder="Password"></div>
+          <div class="dept-account-row"><strong>Isolation Ward</strong><input type="email" id="regEmail-isolation" data-reg-email="isolation" required placeholder="Email"><input type="password" id="regPassword-isolation" data-reg-password="isolation" minlength="8" required placeholder="Password"></div>
           <div class="dept-account-row"><strong>OPD</strong><input type="email" id="regEmail-opd" data-reg-email="opd" required placeholder="Email"><input type="password" id="regPassword-opd" data-reg-password="opd" minlength="8" required placeholder="Password"></div>
+          <div class="dept-account-row"><strong>Animal Bite Clinic</strong><input type="email" id="regEmail-animalbite" data-reg-email="animalbite" required placeholder="Email"><input type="password" id="regPassword-animalbite" data-reg-password="animalbite" minlength="8" required placeholder="Password"></div>
           <div class="dept-account-row"><strong>CSR</strong><input type="email" id="regEmail-csr" data-reg-email="csr" required placeholder="Email"><input type="password" id="regPassword-csr" data-reg-password="csr" minlength="8" required placeholder="Password"></div>
           <div class="dept-account-row"><strong>LAB</strong><input type="email" id="regEmail-lab" data-reg-email="lab" required placeholder="Email"><input type="password" id="regPassword-lab" data-reg-password="lab" minlength="8" required placeholder="Password"></div>
           <div class="dept-account-row"><strong>Pharmacy</strong><input type="email" id="regEmail-pharmacy" data-reg-email="pharmacy" required placeholder="Email"><input type="password" id="regPassword-pharmacy" data-reg-password="pharmacy" minlength="8" required placeholder="Password"></div>
@@ -284,9 +286,17 @@
             <span class="chip">Bed</span><span class="chip">Care plan</span><span class="chip">Precautions</span><span class="chip">Medication</span><span class="chip">Coverage</span>
           </div>
         </article>
+        <article class="guide-card dept-isolation">
+          <header><span class="dept-icon"><svg aria-hidden="true"><use href="#i-shield"/></svg></span><div><h2>Isolation Ward</h2></div></header>
+          <div class="guide-chips"><span class="chip">Isolation</span><span class="chip">Precautions</span><span class="chip">Monitoring</span></div>
+        </article>
         <article class="guide-card dept-opd">
           <header><span class="dept-icon"><svg aria-hidden="true"><use href="#i-stethoscope"/></svg></span><div><h2>OPD</h2></div></header>
-          <div class="guide-chips"><span class="chip">Consult</span><span class="chip">Vitals</span><span class="chip">Animal bite</span><span class="chip">Refer</span></div>
+          <div class="guide-chips"><span class="chip">Consult</span><span class="chip">Vitals</span><span class="chip">Follow-up</span><span class="chip">Refer</span></div>
+        </article>
+        <article class="guide-card dept-animalbite">
+          <header><span class="dept-icon"><svg aria-hidden="true"><use href="#i-alert"/></svg></span><div><h2>Animal Bite Clinic</h2></div></header>
+          <div class="guide-chips"><span class="chip">Bite care</span><span class="chip">Rabies</span><span class="chip">Tetanus</span><span class="chip">Vaccination</span></div>
         </article>
         <article class="guide-card dept-csr">
           <header><span class="dept-icon"><svg aria-hidden="true"><use href="#i-box"/></svg></span><div><h2>CSR</h2></div></header>
@@ -371,7 +381,9 @@
               <option value="admitting">Admitting</option>
               <option value="er">Emergency (ER)</option>
               <option value="ward">Ward</option>
+              <option value="isolation">Isolation Ward</option>
               <option value="opd">OPD</option>
+              <option value="animalbite">Animal Bite Clinic</option>
               <option value="csr">CSR</option>
               <option value="lab">Laboratory (LAB)</option>
               <option value="pharmacy">Pharmacy</option>
@@ -703,6 +715,6 @@
   </button>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=20261214j"></script>
+  <script src="app.js?v=20261214k"></script>
 </body>
 </html>

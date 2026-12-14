@@ -23,23 +23,25 @@
     lab: { key: 'lab', name: 'Laboratory', short: 'LAB', icon: 'i-flask', desc: 'Collect, process, result' },
     pharmacy: { key: 'pharmacy', name: 'Pharmacy', short: 'Pharmacy', icon: 'i-pill', desc: 'Review, prepare, dispense' },
     billing: { key: 'billing', name: 'Billing', short: 'Billing', icon: 'i-wallet', desc: 'Verify, post, clear' },
-    medrec: { key: 'medrec', name: 'Medical Records', short: 'Med Records', icon: 'i-doc', desc: 'Charts, abstracts, releases' }
+    medrec: { key: 'medrec', name: 'Medical Records', short: 'Med Records', icon: 'i-doc', desc: 'Charts, abstracts, releases' },
+    isolation: { key: 'isolation', name: 'Isolation Ward', short: 'Isolation', icon: 'i-shield', desc: 'Isolation care and precautions' },
+    animalbite: { key: 'animalbite', name: 'Animal Bite Clinic', short: 'Animal Bite', icon: 'i-alert', desc: 'Bite care and rabies prophylaxis' }
   };
   var FLOW = { key: 'flow', name: 'Flow desk', short: 'Flow desk', icon: 'i-flow', desc: 'Oversee every handoff' };
   var ROLES = {
-    admitting: DEPTS.admitting, er: DEPTS.er, ward: DEPTS.ward, opd: DEPTS.opd,
-    csr: DEPTS.csr, lab: DEPTS.lab, pharmacy: DEPTS.pharmacy, billing: DEPTS.billing,
-    medrec: DEPTS.medrec, flow: FLOW
+    admitting: DEPTS.admitting, er: DEPTS.er, ward: DEPTS.ward, isolation: DEPTS.isolation,
+    opd: DEPTS.opd, animalbite: DEPTS.animalbite, csr: DEPTS.csr, lab: DEPTS.lab,
+    pharmacy: DEPTS.pharmacy, billing: DEPTS.billing, medrec: DEPTS.medrec, flow: FLOW
   };
   var STAGES = {
-    admitting: DEPTS.admitting, er: DEPTS.er, ward: DEPTS.ward, opd: DEPTS.opd,
-    csr: DEPTS.csr, lab: DEPTS.lab, pharmacy: DEPTS.pharmacy, billing: DEPTS.billing,
-    medrec: DEPTS.medrec,
+    admitting: DEPTS.admitting, er: DEPTS.er, ward: DEPTS.ward, isolation: DEPTS.isolation,
+    opd: DEPTS.opd, animalbite: DEPTS.animalbite, csr: DEPTS.csr, lab: DEPTS.lab,
+    pharmacy: DEPTS.pharmacy, billing: DEPTS.billing, medrec: DEPTS.medrec,
     discharged: { key: 'discharged', name: 'Discharged', short: 'Discharged', icon: 'i-check', desc: 'Visit complete' },
     transferred: { key: 'transferred', name: 'Transferred', short: 'Transferred', icon: 'i-arrow-right', desc: 'Transferred to another facility' }
   };
-  var ORDER = ['admitting', 'er', 'ward', 'opd', 'csr', 'lab', 'pharmacy', 'billing', 'medrec'];
-  var ROLE_ORDER = ['admitting', 'er', 'ward', 'opd', 'csr', 'lab', 'pharmacy', 'billing', 'medrec', 'flow'];
+  var ORDER = ['admitting', 'er', 'ward', 'isolation', 'opd', 'animalbite', 'csr', 'lab', 'pharmacy', 'billing', 'medrec'];
+  var ROLE_ORDER = ['admitting', 'er', 'ward', 'isolation', 'opd', 'animalbite', 'csr', 'lab', 'pharmacy', 'billing', 'medrec', 'flow'];
 
   var PRIORITIES = {
     p1: { label: 'P1', full: 'P1 — critical', cls: 'p1' },
@@ -85,6 +87,14 @@
     csr: {
       desc: 'Central supply requests, sterile packs, and equipment.',
       next: 'Prepare and issue requested items.'
+    },
+    isolation: {
+      desc: 'Isolation care, precautions, and monitoring.',
+      next: 'Maintain precautions and reassess.'
+    },
+    animalbite: {
+      desc: 'Animal bite assessment, wound care, and rabies prophylaxis.',
+      next: 'Treat, vaccinate, or refer.'
     },
     medrec: {
       desc: 'Chart requests, abstracts, certifications, and record releases.',
@@ -137,7 +147,8 @@
     billing: ['Coverage details are shared with the requesting department.', 'Balance is calculated from running charges minus deposits.', 'Clearance status tells the team whether discharge can proceed.']
   };
   var NEXT_DEPT = {
-    admitting: 'ward', er: 'ward', ward: 'pharmacy', opd: 'ward', csr: 'ward',
+    admitting: 'ward', er: 'ward', ward: 'pharmacy', isolation: 'pharmacy',
+    opd: 'ward', animalbite: 'discharged', csr: 'ward',
     lab: 'ward', pharmacy: 'billing', billing: 'discharged', medrec: 'ward',
     or: 'ward', obgyn: 'ward'
   };
@@ -274,7 +285,9 @@
       admitting: { caseCategory: 'Medical', admissionType: 'ER admission', attending: '', assignment: '', status: 'For admission', note: '', updatedAt: null },
       csr: { requestType: 'Supplies', item: '', quantity: '', status: 'Requested', note: '', updatedAt: null },
       medrec: { requestType: 'Chart request', requestedBy: '', status: 'Requested', note: '', updatedAt: null },
-      census: { admittingAt: null, erAt: null, wardAt: null, opdAt: null, csrAt: null, labAt: null, pharmacyAt: null, billingAt: null, medrecAt: null, orAt: null, obgynAt: null, surgeryAt: null, deliveryAt: null, animalBiteAt: null, admittedAt: null, dischargedAt: null, transferredAt: null }
+      isolation: { reason: '', isolationType: 'Contact', room: '', consultant: '', precautions: [], status: 'Monitoring', note: '', updatedAt: null },
+      animalbite: { animal: '', site: '', category: 'II', treatment: 'Wound care', rabiesStatus: 'For vaccination', tetanus: '', status: 'For vaccination', note: '', updatedAt: null },
+      census: { admittingAt: null, erAt: null, wardAt: null, isolationAt: null, opdAt: null, animalBiteClinicAt: null, csrAt: null, labAt: null, pharmacyAt: null, billingAt: null, medrecAt: null, orAt: null, obgynAt: null, surgeryAt: null, deliveryAt: null, animalBiteAt: null, admittedAt: null, dischargedAt: null, transferredAt: null }
     };
     return p;
   }
@@ -306,6 +319,9 @@
       p.admitting = p.admitting || {};
       p.csr = p.csr || {};
       p.medrec = p.medrec || {};
+      p.isolation = p.isolation || {};
+      p.animalbite = p.animalbite || {};
+      if (!Array.isArray(p.isolation.precautions)) p.isolation.precautions = [];
       p.census = p.census || {};
       if (!Array.isArray(p.ward.precautions)) p.ward.precautions = [];
       if (p.ward.erImport == null) p.ward.erImport = '';
@@ -317,12 +333,14 @@
       if (p.stage === 'admitting' && !p.census.admittingAt) p.census.admittingAt = since;
       if (p.stage === 'opd' && !p.census.opdAt) p.census.opdAt = since;
       if (p.stage === 'er' && !p.census.erAt) p.census.erAt = since;
+      if (p.stage === 'animalbite' && !p.census.animalBiteClinicAt) p.census.animalBiteClinicAt = since;
+      if (p.stage === 'isolation' && !p.census.isolationAt) p.census.isolationAt = since;
       if (p.stage === 'csr' && !p.census.csrAt) p.census.csrAt = since;
       if (p.stage === 'medrec' && !p.census.medrecAt) p.census.medrecAt = since;
       if (p.stage === 'or' && !p.census.orAt) p.census.orAt = since;
       if (p.stage === 'obgyn' && !p.census.obgynAt) p.census.obgynAt = since;
       if (p.stage === 'lab' && !p.census.labAt) p.census.labAt = since;
-      if (p.stage === 'ward' || p.stage === 'or' || p.stage === 'obgyn') {
+      if (p.stage === 'ward' || p.stage === 'isolation' || p.stage === 'or' || p.stage === 'obgyn') {
         if (p.stage === 'ward' && !p.census.wardAt) p.census.wardAt = since;
         if (!p.census.admittedAt) p.census.admittedAt = since;
         if (p.census.dischargedAt) p.census.dischargedAt = null;
@@ -1084,9 +1102,9 @@
   }
 
   var CENSUS_KEYS = {
-    admitting: 'admittingAt', er: 'erAt', ward: 'wardAt', opd: 'opdAt',
-    csr: 'csrAt', lab: 'labAt', pharmacy: 'pharmacyAt', billing: 'billingAt',
-    medrec: 'medrecAt'
+    admitting: 'admittingAt', er: 'erAt', ward: 'wardAt', isolation: 'isolationAt',
+    opd: 'opdAt', animalbite: 'animalBiteClinicAt', csr: 'csrAt', lab: 'labAt',
+    pharmacy: 'pharmacyAt', billing: 'billingAt', medrec: 'medrecAt'
   };
 
   function markDeptCensus(p, dept, at) {
@@ -1112,7 +1130,7 @@
       { cls: 'er', icon: 'i-er', value: censusToday('erAt'), label: 'ER patients served' },
       { cls: 'lab', icon: 'i-flask', value: censusToday('labAt'), label: 'Laboratory patients served' },
       { cls: 'discharge', icon: 'i-check', value: censusToday('dischargedAt'), label: 'Discharged patients' },
-      { cls: 'animal', icon: 'i-alert', value: censusToday('animalBiteAt'), label: 'Animal bite patients served' },
+      { cls: 'animal', icon: 'i-alert', value: censusToday('animalBiteClinicAt'), label: 'Animal bite patients served' },
       { cls: 'or', icon: 'i-activity', value: censusToday('surgeryAt'), label: 'Surgery operations' }
     ];
     target.innerHTML = tiles.map(function (tile) {
@@ -1530,6 +1548,12 @@
     } else if (dept === 'medrec') {
       title = data.status || 'No request';
       sub = (data.requestType || '') + (data.requestedBy ? ' · ' + data.requestedBy : '');
+    } else if (dept === 'isolation') {
+      title = data.status || 'Monitoring';
+      sub = [(data.isolationType || ''), (data.room || '')].filter(Boolean).join(' · ');
+    } else if (dept === 'animalbite') {
+      title = data.status || 'For vaccination';
+      sub = [(data.animal ? data.animal + ' bite' : ''), (data.category ? 'Category ' + data.category : '')].filter(Boolean).join(' · ');
     } else if (dept === 'opd') {
       title = data.visitType === 'animal' ? 'Animal bite' : data.visitType === 'followup' ? 'Follow-up' : 'Consultation';
       sub = data.clinician || '';
@@ -1574,6 +1598,18 @@
     var admitting = p.admitting || {};
     var csr = p.csr || {};
     var medrec = p.medrec || {};
+    var isolation = p.isolation || {};
+    var animalbite = p.animalbite || {};
+    if (p.stage === 'isolation') {
+      return (isolation.status || 'Monitoring') +
+        (isolation.isolationType ? ' · ' + isolation.isolationType : '') +
+        (isolation.room ? ' · ' + isolation.room : '');
+    }
+    if (p.stage === 'animalbite') {
+      return (animalbite.animal ? animalbite.animal + ' bite' : 'Animal bite') +
+        (animalbite.category ? ' · Category ' + animalbite.category : '') +
+        (animalbite.status ? ' · ' + animalbite.status : '');
+    }
     if (p.stage === 'admitting') {
       return (admitting.status || 'For admission') +
         (admitting.caseCategory ? ' · ' + admitting.caseCategory : '') +
@@ -1723,7 +1759,9 @@
       { key: 'admitting', label: 'Admitting', icon: 'i-user' },
       { key: 'er', label: 'ER', icon: 'i-er' },
       { key: 'ward', label: 'Ward', icon: 'i-bed' },
+      { key: 'isolation', label: 'Isolation', icon: 'i-shield' },
       { key: 'opd', label: 'OPD', icon: 'i-stethoscope' },
+      { key: 'animalbite', label: 'Animal Bite', icon: 'i-alert' },
       { key: 'csr', label: 'CSR', icon: 'i-box' },
       { key: 'lab', label: 'LAB', icon: 'i-flask' },
       { key: 'pharmacy', label: 'Pharmacy', icon: 'i-pill' },
@@ -1941,6 +1979,50 @@
     '</div>';
   }
 
+  function animalbiteForm(p) {
+    var editable = canEdit('animalbite');
+    var dis = editable ? '' : ' disabled';
+    var data = p.animalbite || {};
+    return '<div class="record-layout">' +
+      '<section class="record-card">' + recordHeader(p, 'animalbite') +
+        '<div class="record-body">' +
+          readonlyNote('animalbite', editable) +
+          '<form data-dept-form="animalbite">' +
+            '<div class="form-grid">' +
+              '<div class="field"><label for="animalbiteAnimal">Animal</label>' +
+                '<input id="animalbiteAnimal" name="animal" maxlength="60" value="' + esc(data.animal || '') + '" placeholder="Dog, cat, other"' + dis + '></div>' +
+              '<div class="field"><label for="animalbiteSite">Bite site</label>' +
+                '<input id="animalbiteSite" name="site" maxlength="80" value="' + esc(data.site || '') + '" placeholder="e.g. Left forearm"' + dis + '></div>' +
+              '<div class="field"><label for="animalbiteCategory">Wound category</label>' +
+                '<select id="animalbiteCategory" name="category"' + dis + '>' +
+                  options([['I', 'Category I'], ['II', 'Category II'], ['III', 'Category III']], data.category || 'II') +
+                '</select></div>' +
+              '<div class="field"><label for="animalbiteStatus">Status</label>' +
+                '<select id="animalbiteStatus" name="status"' + dis + '>' +
+                  options([['For vaccination', 'For vaccination'], ['Vaccinated', 'Vaccinated'], ['Completed', 'Completed'], ['Referred', 'Referred']], data.status || 'For vaccination') +
+                '</select></div>' +
+              '<div class="field"><label for="animalbiteTreatment">Treatment</label>' +
+                '<select id="animalbiteTreatment" name="treatment"' + dis + '>' +
+                  options([['Wound care', 'Wound care'], ['Sutured', 'Sutured'], ['Referred', 'Referred']], data.treatment || 'Wound care') +
+                '</select></div>' +
+              '<div class="field"><label for="animalbiteRabies">Rabies prophylaxis</label>' +
+                '<select id="animalbiteRabies" name="rabiesStatus"' + dis + '>' +
+                  options([['For vaccination', 'For vaccination'], ['Day 0', 'Day 0'], ['Day 3', 'Day 3'], ['Day 7', 'Day 7'], ['Completed', 'Completed'], ['Not indicated', 'Not indicated']], data.rabiesStatus || 'For vaccination') +
+                '</select></div>' +
+              '<div class="field full"><label for="animalbiteTetanus">Tetanus</label>' +
+                '<input id="animalbiteTetanus" name="tetanus" maxlength="80" value="' + esc(data.tetanus || '') + '" placeholder="Tetanus prophylaxis or status"' + dis + '></div>' +
+              '<div class="field full"><label for="animalbiteNote">Clinic note</label>' +
+                '<textarea id="animalbiteNote" name="note" rows="4" maxlength="800" placeholder="Wound care, vaccination schedule, or referral note"' + dis + '>' + esc(data.note || '') + '</textarea></div>' +
+            '</div>' +
+            '<div class="form-actions">' +
+              '<button class="btn btn-success" type="submit"' + (editable ? '' : ' disabled') + '>' + deptIcon('i-check') + 'Save animal bite record</button>' +
+            '</div>' +
+          '</form>' +
+        '</div>' +
+      '</section>' +
+    '</div>';
+  }
+
   function csrForm(p) {
     var editable = canEdit('csr');
     var dis = editable ? '' : ' disabled';
@@ -2030,7 +2112,7 @@
             '<div class="form-grid">' +
               '<div class="field"><label for="opdVisitType">Visit type</label>' +
                 '<select id="opdVisitType" name="visitType"' + dis + '>' +
-                  options([['consultation', 'Consultation'], ['followup', 'Follow-up'], ['animal', 'Animal bite']], opd.visitType || 'consultation') +
+                  options([['consultation', 'Consultation'], ['followup', 'Follow-up']], opd.visitType || 'consultation') +
                 '</select></div>' +
               '<div class="field"><label for="opdDisposition">Disposition</label>' +
                 '<select id="opdDisposition" name="disposition"' + dis + '>' +
@@ -2225,6 +2307,49 @@
     '</div>';
   }
 
+  function isolationForm(p) {
+    var editable = canEdit('isolation');
+    var dis = editable ? '' : ' disabled';
+    var data = p.isolation || {};
+    return '<div class="record-layout">' +
+      '<section class="record-card">' + recordHeader(p, 'isolation') +
+        '<div class="record-body">' +
+          readonlyNote('isolation', editable) +
+          '<form data-dept-form="isolation">' +
+            '<div class="form-grid">' +
+              '<div class="field"><label for="isolationType">Isolation type</label>' +
+                '<select id="isolationType" name="isolationType"' + dis + '>' +
+                  options([['Contact', 'Contact'], ['Droplet', 'Droplet'], ['Airborne', 'Airborne'], ['Protective', 'Protective']], data.isolationType || 'Contact') +
+                '</select></div>' +
+              '<div class="field"><label for="isolationStatus">Status</label>' +
+                '<select id="isolationStatus" name="status"' + dis + '>' +
+                  options([['Monitoring', 'Monitoring'], ['Stable', 'Stable'], ['Improving', 'Improving'], ['For clearance', 'For clearance']], data.status || 'Monitoring') +
+                '</select></div>' +
+              '<div class="field full"><label for="isolationReason">Reason for isolation</label>' +
+                '<input id="isolationReason" name="reason" maxlength="120" value="' + esc(data.reason || '') + '" placeholder="Infection or condition requiring isolation"' + dis + '></div>' +
+              '<div class="field"><label for="isolationRoom">Room / bed</label>' +
+                '<input id="isolationRoom" name="room" maxlength="30" value="' + esc(data.room || '') + '" placeholder="e.g. ISO-1"' + dis + '></div>' +
+              '<div class="field"><label for="isolationConsultant">Consultant</label>' +
+                '<input id="isolationConsultant" name="consultant" maxlength="80" value="' + esc(data.consultant || '') + '" placeholder="Attending clinician"' + dis + '></div>' +
+              '<div class="field full"><span class="field-label">Precautions</span>' +
+                '<div class="check-row">' +
+                  '<label class="check-item"><input type="checkbox" name="precautions" value="Contact precautions"' + ((data.precautions || []).indexOf('Contact precautions') !== -1 ? ' checked' : '') + dis + '> Contact precautions</label>' +
+                  '<label class="check-item"><input type="checkbox" name="precautions" value="Droplet precautions"' + ((data.precautions || []).indexOf('Droplet precautions') !== -1 ? ' checked' : '') + dis + '> Droplet precautions</label>' +
+                  '<label class="check-item"><input type="checkbox" name="precautions" value="Airborne precautions"' + ((data.precautions || []).indexOf('Airborne precautions') !== -1 ? ' checked' : '') + dis + '> Airborne precautions</label>' +
+                '</div>' +
+              '</div>' +
+              '<div class="field full"><label for="isolationNote">Isolation note</label>' +
+                '<textarea id="isolationNote" name="note" rows="4" maxlength="800" placeholder="Monitoring, precautions, or clearance note"' + dis + '>' + esc(data.note || '') + '</textarea></div>' +
+            '</div>' +
+            '<div class="form-actions">' +
+              '<button class="btn btn-success" type="submit"' + (editable ? '' : ' disabled') + '>' + deptIcon('i-check') + 'Save isolation record</button>' +
+            '</div>' +
+          '</form>' +
+        '</div>' +
+      '</section>' +
+    '</div>';
+  }
+
   function pharmacyForm(p) {
     var editable = canEdit('pharmacy');
     var dis = editable ? '' : ' disabled';
@@ -2357,7 +2482,7 @@
       return;
     }
     chartPatientId = p.id;
-    if (['overview', 'admitting', 'er', 'ward', 'opd', 'csr', 'lab', 'pharmacy', 'billing', 'medrec', 'requests', 'activity'].indexOf(chartTab) === -1) {
+    if (['overview', 'admitting', 'er', 'ward', 'isolation', 'opd', 'animalbite', 'csr', 'lab', 'pharmacy', 'billing', 'medrec', 'requests', 'activity'].indexOf(chartTab) === -1) {
       chartTab = 'overview';
     }
 
@@ -2366,7 +2491,9 @@
     else if (chartTab === 'admitting') panel = admittingForm(p);
     else if (chartTab === 'er') panel = erForm(p);
     else if (chartTab === 'ward') panel = wardForm(p);
+    else if (chartTab === 'isolation') panel = isolationForm(p);
     else if (chartTab === 'opd') panel = opdForm(p);
+    else if (chartTab === 'animalbite') panel = animalbiteForm(p);
     else if (chartTab === 'csr') panel = csrForm(p);
     else if (chartTab === 'lab') panel = labForm(p);
     else if (chartTab === 'pharmacy') panel = pharmacyForm(p);
@@ -2811,7 +2938,7 @@
     var id = 'pt_' + (++state.seq.patient);
     var mrn = 'MRN-' + (state.seq.mrn++);
     var created = nowIso();
-    var locations = { admitting: 'Admitting', er: 'ER · Triage', ward: 'Ward', opd: 'OPD', csr: 'CSR', lab: 'Laboratory', pharmacy: 'Pharmacy', billing: 'Billing', medrec: 'Medical Records', or: 'OR', obgyn: 'OB-GYNE' };
+    var locations = { admitting: 'Admitting', er: 'ER · Triage', ward: 'Ward', isolation: 'Isolation Ward', opd: 'OPD', animalbite: 'Animal Bite Clinic', csr: 'CSR', lab: 'Laboratory', pharmacy: 'Pharmacy', billing: 'Billing', medrec: 'Medical Records', or: 'OR', obgyn: 'OB-GYNE' };
     var patient = blankPatient({
       id: id,
       mrn: mrn,
@@ -2827,7 +2954,7 @@
     });
     patient.er.triage = data.priority;
     markDeptCensus(patient, data.stage, created);
-    if (data.stage === 'ward' || data.stage === 'or' || data.stage === 'obgyn') patient.census.admittedAt = created;
+    if (data.stage === 'ward' || data.stage === 'isolation' || data.stage === 'or' || data.stage === 'obgyn') patient.census.admittedAt = created;
     state.patients.unshift(patient);
     logActivity(id, data.stage, 'Visit created in ' + deptLabel(data.stage) + '.');
     save();
@@ -2910,7 +3037,6 @@
       };
       p.priority = triage;
       markDeptCensus(p, 'er', stamp);
-      if (fd.get('animalBite')) p.census.animalBiteAt = stamp;
       var location = String(fd.get('location') || '').trim();
       if (location && p.stage === 'er') p.location = location;
       logActivity(p.id, 'er', 'ER record saved — ' + (PRIORITIES[triage] || PRIORITIES.p3).full + ' · ' +
@@ -2969,10 +3095,25 @@
         updatedAt: stamp
       };
       markDeptCensus(p, 'opd', stamp);
-      if (visitType === 'animal') p.census.animalBiteAt = stamp;
       logActivity(p.id, 'opd', 'OPD record saved — ' + (VISIT_LABELS[visitType] || 'Consultation') + ' · ' +
         (OPD_DISPOSITIONS[p.opd.disposition] || 'Close visit') +
         (p.opd.clinician ? ' · ' + p.opd.clinician : '') + '.');
+    } else if (dept === 'animalbite') {
+      p.animalbite = {
+        animal: String(fd.get('animal') || '').trim(),
+        site: String(fd.get('site') || '').trim(),
+        category: String(fd.get('category') || 'II'),
+        treatment: String(fd.get('treatment') || 'Wound care'),
+        rabiesStatus: String(fd.get('rabiesStatus') || 'For vaccination'),
+        tetanus: String(fd.get('tetanus') || '').trim(),
+        status: String(fd.get('status') || 'For vaccination'),
+        note: String(fd.get('note') || '').trim(),
+        updatedAt: stamp
+      };
+      markDeptCensus(p, 'animalbite', stamp);
+      logActivity(p.id, 'animalbite', 'Animal Bite Clinic record saved — ' +
+        (p.animalbite.animal ? p.animalbite.animal + ' bite · ' : '') +
+        'Category ' + p.animalbite.category + ' · ' + p.animalbite.status + '.');
     } else if (dept === 'or') {
       var caseType = String(fd.get('caseType') || 'surgery');
       p.or = {
@@ -3057,6 +3198,22 @@
         if (handoffResult.closed) handoffParts.push('ER handoff closed');
         notice = 'Ward record saved. ' + handoffParts.join(' and ') + '.';
       }
+    } else if (dept === 'isolation') {
+      p.isolation = {
+        reason: String(fd.get('reason') || '').trim(),
+        isolationType: String(fd.get('isolationType') || 'Contact'),
+        room: String(fd.get('room') || '').trim(),
+        consultant: String(fd.get('consultant') || '').trim(),
+        precautions: fd.getAll('precautions').map(String),
+        status: String(fd.get('status') || 'Monitoring'),
+        note: String(fd.get('note') || '').trim(),
+        updatedAt: stamp
+      };
+      if (p.isolation.room && p.stage === 'isolation') p.location = 'Isolation · ' + p.isolation.room;
+      if (!p.census) p.census = {};
+      if (p.stage === 'isolation') markDeptCensus(p, 'isolation', stamp);
+      logActivity(p.id, 'isolation', 'Isolation Ward record saved — ' + p.isolation.isolationType +
+        ' · ' + p.isolation.status + (p.isolation.room ? ' · ' + p.isolation.room : '') + '.');
     } else if (dept === 'pharmacy') {
       var pharmacyStatus = String(fd.get('status') || 'Pending review');
       p.pharmacy = {
@@ -3214,6 +3371,8 @@
       if (destination === 'opd') p.location = 'OPD';
       if (destination === 'er') p.location = 'ER · Triage';
       if (destination === 'admitting') p.location = 'Admitting';
+      if (destination === 'isolation') p.location = 'Isolation Ward';
+      if (destination === 'animalbite') p.location = 'Animal Bite Clinic';
       if (destination === 'csr') p.location = 'CSR';
       if (destination === 'medrec') p.location = 'Medical Records';
       if (destination === 'or') p.location = 'OR';
@@ -3223,7 +3382,7 @@
       if (destination === 'pharmacy' && !p.location) p.location = 'Pharmacy';
       if (destination === 'billing' && !p.location) p.location = 'Billing';
       markDeptCensus(p, destination, stamp);
-      if (destination === 'ward' || destination === 'or' || destination === 'obgyn') {
+      if (destination === 'ward' || destination === 'isolation' || destination === 'or' || destination === 'obgyn') {
         if (isClosedStage(old) || !p.census.admittedAt) p.census.admittedAt = stamp;
         p.census.dischargedAt = null;
         p.census.transferredAt = null;
@@ -3751,7 +3910,7 @@
         var hospitalName = $('#registerHospitalName').value.trim();
         var email = $('#registerEmail').value.trim();
         var password = $('#registerPassword').value;
-        var departments = ['admitting', 'er', 'ward', 'opd', 'csr', 'lab', 'pharmacy', 'billing', 'medrec'];
+        var departments = ['admitting', 'er', 'ward', 'isolation', 'opd', 'animalbite', 'csr', 'lab', 'pharmacy', 'billing', 'medrec'];
         var departmentAccounts = departments.map(function (key) {
           return {
             department: key,

@@ -22,6 +22,12 @@
   --ward: #2563eb;
   --ward-soft: #eff6ff;
   --ward-line: #c7d7fe;
+  --isolation: #0f766e;
+  --isolation-soft: #f0fdfa;
+  --isolation-line: #99f6e4;
+  --animalbite: #be123c;
+  --animalbite-soft: #fff1f2;
+  --animalbite-line: #fecdd3;
   --pharmacy: #b45309;
   --pharmacy-soft: #fffbeb;
   --pharmacy-line: #fde68a;
@@ -331,6 +337,8 @@ svg:not(.svg-sprite) {
 .role-pill[aria-pressed="true"] { color: #fff; border-color: transparent; }
 .role-pill[data-set-role="er"][aria-pressed="true"] { background: var(--er); }
 .role-pill[data-set-role="ward"][aria-pressed="true"] { background: var(--ward); }
+.role-pill[data-set-role="isolation"][aria-pressed="true"] { background: var(--isolation); }
+.role-pill[data-set-role="animalbite"][aria-pressed="true"] { background: var(--animalbite); }
 .role-pill[data-set-role="pharmacy"][aria-pressed="true"] { background: var(--pharmacy); }
 .role-pill[data-set-role="billing"][aria-pressed="true"] { background: var(--billing); }
 .role-pill[data-set-role="opd"][aria-pressed="true"] { background: var(--opd); }
@@ -481,6 +489,8 @@ main:focus { outline: none; }
 }
 .board-col.col-er { --dept: var(--er); --dept-soft: var(--er-soft); --dept-line: var(--er-line); }
 .board-col.col-ward { --dept: var(--ward); --dept-soft: var(--ward-soft); --dept-line: var(--ward-line); }
+.board-col.col-isolation { --dept: var(--isolation); --dept-soft: var(--isolation-soft); --dept-line: var(--isolation-line); }
+.board-col.col-animalbite { --dept: var(--animalbite); --dept-soft: var(--animalbite-soft); --dept-line: var(--animalbite-line); }
 .board-col.col-pharmacy { --dept: var(--pharmacy); --dept-soft: var(--pharmacy-soft); --dept-line: var(--pharmacy-line); }
 .board-col.col-billing { --dept: var(--billing); --dept-soft: var(--billing-soft); --dept-line: var(--billing-line); }
 .board-col.col-opd { --dept: var(--opd); --dept-soft: var(--opd-soft); --dept-line: var(--opd-line); }
@@ -680,6 +690,8 @@ main:focus { outline: none; }
 .census-tile.obgyn { --metric: var(--obgyn); --metric-soft: var(--obgyn-soft); }
 .census-tile.lab { --metric: var(--lab); --metric-soft: var(--lab-soft); }
 .census-tile.ward { --metric: var(--ward); --metric-soft: var(--ward-soft); }
+.census-tile.isolation { --metric: var(--isolation); --metric-soft: var(--isolation-soft); }
+.census-tile.animalbite { --metric: var(--animalbite); --metric-soft: var(--animalbite-soft); }
 .census-tile.pharmacy { --metric: var(--pharmacy); --metric-soft: var(--pharmacy-soft); }
 .census-tile.billing { --metric: var(--billing); --metric-soft: var(--billing-soft); }
 .census-tile.admission { --metric: #0f766e; --metric-soft: #ccfbf1; }
@@ -794,6 +806,8 @@ main:focus { outline: none; }
 .dept-chip svg { width: 11px; height: 11px; }
 .dept-chip.er { background: var(--er-soft); color: var(--er); }
 .dept-chip.ward { background: var(--ward-soft); color: var(--ward); }
+.dept-chip.isolation { background: var(--isolation-soft); color: var(--isolation); }
+.dept-chip.animalbite { background: var(--animalbite-soft); color: var(--animalbite); }
 .dept-chip.pharmacy { background: var(--pharmacy-soft); color: var(--pharmacy); }
 .dept-chip.billing { background: var(--billing-soft); color: var(--billing); }
 .dept-chip.opd { background: var(--opd-soft); color: var(--opd); }
@@ -1045,6 +1059,8 @@ main:focus { outline: none; }
 .snapshot span { color: var(--muted); font-size: .64rem; }
 .snapshot.er .snapshot-head { color: var(--er); }
 .snapshot.ward .snapshot-head { color: var(--ward); }
+.snapshot.isolation .snapshot-head { color: var(--isolation); }
+.snapshot.animalbite .snapshot-head { color: var(--animalbite); }
 .snapshot.pharmacy .snapshot-head { color: var(--pharmacy); }
 .snapshot.billing .snapshot-head { color: var(--billing); }
 .snapshot.opd .snapshot-head { color: var(--opd); }
@@ -1202,6 +1218,8 @@ main:focus { outline: none; }
 .timeline-dot svg { width: 11px; height: 11px; }
 .timeline-dot.er { color: var(--er); border-color: var(--er-line); background: var(--er-soft); }
 .timeline-dot.ward { color: var(--ward); border-color: var(--ward-line); background: var(--ward-soft); }
+.timeline-dot.isolation { color: var(--isolation); border-color: var(--isolation-line); background: var(--isolation-soft); }
+.timeline-dot.animalbite { color: var(--animalbite); border-color: var(--animalbite-line); background: var(--animalbite-soft); }
 .timeline-dot.pharmacy { color: var(--pharmacy); border-color: var(--pharmacy-line); background: var(--pharmacy-soft); }
 .timeline-dot.billing { color: var(--billing); border-color: var(--billing-line); background: var(--billing-soft); }
 .timeline-dot.opd { color: var(--opd); border-color: var(--opd-line); background: var(--opd-soft); }
@@ -1235,6 +1253,8 @@ main:focus { outline: none; }
 }
 .guide-card.dept-er { --dept: var(--er); --dept-soft: var(--er-soft); }
 .guide-card.dept-ward { --dept: var(--ward); --dept-soft: var(--ward-soft); }
+.guide-card.dept-isolation { --dept: var(--isolation); --dept-soft: var(--isolation-soft); }
+.guide-card.dept-animalbite { --dept: var(--animalbite); --dept-soft: var(--animalbite-soft); }
 .guide-card.dept-pharmacy { --dept: var(--pharmacy); --dept-soft: var(--pharmacy-soft); }
 .guide-card.dept-billing { --dept: var(--billing); --dept-soft: var(--billing-soft); }
 .guide-card.dept-opd { --dept: var(--opd); --dept-soft: var(--opd-soft); }
@@ -1252,6 +1272,8 @@ main:focus { outline: none; }
 }
 .dept-icon.dept-er { background: var(--er-soft); color: var(--er); }
 .dept-icon.dept-ward { background: var(--ward-soft); color: var(--ward); }
+.dept-icon.dept-isolation { background: var(--isolation-soft); color: var(--isolation); }
+.dept-icon.dept-animalbite { background: var(--animalbite-soft); color: var(--animalbite); }
 .dept-icon.dept-pharmacy { background: var(--pharmacy-soft); color: var(--pharmacy); }
 .dept-icon.dept-billing { background: var(--billing-soft); color: var(--billing); }
 .dept-icon.dept-opd { background: var(--opd-soft); color: var(--opd); }

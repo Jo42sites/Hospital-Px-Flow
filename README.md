@@ -1,8 +1,8 @@
 # CareFlow
 
 A demo of coordinated hospital patient flow across **Admitting, Emergency
-(ER), Ward, OPD, CSR, LAB, Pharmacy, Billing, and Medical Records**, with a
-separate Flow desk account.
+(ER), Ward, Isolation Ward, OPD, Animal Bite Clinic, CSR, LAB, Pharmacy,
+Billing, and Medical Records**, with a separate Flow desk account.
 
 CareFlow shares no branding, links, styles, or data with the Dialysis Companion
 site.
@@ -37,7 +37,9 @@ email template provides one. Production email delivery should use custom SMTP.
 | `admitting@hospitalpxflow.app` | Admitting |
 | `er@hospitalpxflow.app` | ER |
 | `ward@hospitalpxflow.app` | Ward |
+| `isolation@hospitalpxflow.app` | Isolation Ward |
 | `opd@hospitalpxflow.app` | OPD |
+| `animalbite@hospitalpxflow.app` | Animal Bite Clinic |
 | `csr@hospitalpxflow.app` | CSR |
 | `lab@hospitalpxflow.app` | LAB |
 | `pharmacy@hospitalpxflow.app` | Pharmacy |
@@ -69,7 +71,9 @@ Each department works from the same patient thread:
 | **Admitting** | Case category, admission type, attending clinician, ward/room assignment, status, note | Handoff to Ward, billing or records follow-up |
 | **ER** | Triage, bay, clinician, vitals, ER note, disposition, animal-bite flag | Handoff to Ward, STAT medication to Pharmacy, coverage check to Billing |
 | **Ward** | Bed, consultant, diagnosis, allergies, precautions, care plan, surgery/delivery events | Medication orders to Pharmacy, LOA verification to Billing, document follow-up |
+| **Isolation Ward** | Isolation type, reason, room/bed, consultant, precautions, status, note | Medication orders to Pharmacy, isolation clearance follow-up |
 | **OPD** | Visit type, clinician, vitals, consult note, disposition | Handoff to Ward, laboratory or imaging, coverage check to Billing |
+| **Animal Bite Clinic** | Animal, bite site, wound category, treatment, rabies/tetanus prophylaxis, status | Vaccine or supply requests to Pharmacy/CSR, referral or billing follow-up |
 | **CSR** | Supply request, sterile pack/equipment, quantity, status, note | Issue confirmation, item follow-up |
 | **LAB** | Tests, specimen, requesting department, status, result note | Result clarification, handoff back to the requesting department |
 | **Pharmacy** | Medication list, dispensing status, counseling note | Posted charges to Billing, order clarification to Ward/ER |
@@ -87,18 +91,20 @@ Also included:
   request shared for that patient. Other departments' folders are hidden from
   department accounts. Registering a patient returns to the board instead of
   automatically opening the record.
-- **Patient chart** — tabbed records for Admitting, ER, Ward, OPD, CSR, LAB,
-  Pharmacy, Billing, and Medical Records, plus a consolidated overview, request
-  history, and activity trail.
+- **Patient chart** — tabbed records for Admitting, ER, Ward, Isolation Ward,
+  OPD, Animal Bite Clinic, CSR, LAB, Pharmacy, Billing, and Medical Records,
+  plus a consolidated overview, request history, and activity trail.
 - **Daily census** — the Flow desk sees exactly nine tracked metrics: Total
   in-patients, OPD patients served, OB-GYN deliveries, Total admissions, ER
   patients served, Laboratory patients served, Discharged patients, Animal bite
   patients served, and Surgery operations. Counts come from department records,
-  registration, movement, saved records, and completed requests. OB-GYN
-  deliveries and surgery operations are recorded from the Admitting case
-  category or the Ward clinical-event checkboxes. Each patient is counted once
-  per metric per day. In-patients include previous-day admissions who are still
-  in the hospital. Every signed-in department can view this hospital-wide tally.
+  registration, movement, saved records, and completed requests. Animal bite
+  patients served come from the Animal Bite Clinic record, and Isolation Ward
+  patients count as in-patients while admitted. OB-GYN deliveries and surgery
+  operations are recorded from the Admitting case category or the Ward
+  clinical-event checkboxes. Each patient is counted once per metric per day.
+  In-patients include previous-day admissions who are still in the hospital.
+  Every signed-in department can view this hospital-wide tally.
 - **Per-patient activity trail** — every patient action is recorded against that
   patient: registration, department record saves, transfers, requests and their
   responses, discharges, transfers, information edits, and Trash moves or restores.
