@@ -637,7 +637,7 @@ main:focus { outline: none; }
 
 /* Daily census */
 .census-date { margin: .2rem 0 0; color: var(--muted); font-size: .78rem; font-weight: 700; }
-.census-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.census-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .census-tile {
   --metric: var(--flow); --metric-soft: var(--flow-soft);
   display: flex; align-items: flex-start; gap: .7rem;
@@ -671,7 +671,7 @@ main:focus { outline: none; }
 .census-tile.animal { --metric: var(--danger); --metric-soft: var(--p1-soft); }
 .census-tile.served { --metric: #1d4ed8; --metric-soft: #dbeafe; }
 .census-tile.inpatient { --metric: var(--primary); --metric-soft: #e0f2fe; }
-@media (max-width: 900px) { .census-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .census-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 460px) { .census-grid { grid-template-columns: 1fr; } }
 
 /* Handoff explainer */

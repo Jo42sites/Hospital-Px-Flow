@@ -269,10 +269,10 @@
       or: { caseType: 'surgery', procedure: '', surgeon: '', room: '', anesthesia: '', status: 'Scheduled', note: '', updatedAt: null },
       obgyn: { caseType: 'prenatal', status: 'Stable', gravida: '', para: '', edc: '', clinician: '', babyOutcome: '', note: '', updatedAt: null },
       lab: { tests: '', specimen: '', requestedBy: '', status: 'Requested', note: '', updatedAt: null },
-      ward: { bed: '', consultant: '', diagnosis: '', allergies: fields.allergies || '', note: '', precautions: [], erImport: '', erImportedAt: null, updatedAt: null },
+      ward: { bed: '', consultant: '', diagnosis: '', allergies: fields.allergies || '', note: '', precautions: [], erImport: '', erImportedAt: null, surgeryDone: false, deliveryDone: false, updatedAt: null },
       pharmacy: { orders: '', status: 'Pending review', note: '', updatedAt: null },
       billing: { coverage: 'Self-pay', philhealth: '', hmo: '', running: 0, deposit: 0, status: 'For review', note: '', updatedAt: null },
-      admitting: { admissionType: 'ER admission', attending: '', assignment: '', status: 'For admission', note: '', updatedAt: null },
+      admitting: { caseCategory: 'Medical', admissionType: 'ER admission', attending: '', assignment: '', status: 'For admission', note: '', updatedAt: null },
       csr: { requestType: 'Supplies', item: '', quantity: '', status: 'Requested', note: '', updatedAt: null },
       medrec: { requestType: 'Chart request', requestedBy: '', status: 'Requested', note: '', updatedAt: null },
       census: { admittingAt: null, erAt: null, wardAt: null, opdAt: null, csrAt: null, labAt: null, pharmacyAt: null, billingAt: null, medrecAt: null, orAt: null, obgynAt: null, surgeryAt: null, deliveryAt: null, animalBiteAt: null, admittedAt: null, dischargedAt: null, transferredAt: null }
@@ -311,6 +311,9 @@
       if (!Array.isArray(p.ward.precautions)) p.ward.precautions = [];
       if (p.ward.erImport == null) p.ward.erImport = '';
       if (p.ward.erImportedAt == null) p.ward.erImportedAt = null;
+      p.ward.surgeryDone = !!p.ward.surgeryDone;
+      p.ward.deliveryDone = !!p.ward.deliveryDone;
+      p.admitting.caseCategory = p.admitting.caseCategory || 'Medical';
       var since = p.stageSince || p.createdAt || nowIso();
       if (p.stage === 'admitting' && !p.census.admittingAt) p.census.admittingAt = since;
       if (p.stage === 'opd' && !p.census.opdAt) p.census.opdAt = since;
@@ -910,27 +913,16 @@
       return;
     }
     var inpatients = state.patients.filter(isInpatient).length;
-    var totalServed = state.patients.filter(function (p) {
-      return p.census && Object.keys(CENSUS_KEYS).some(function (dept) {
-        return isToday(p.census[CENSUS_KEYS[dept]]);
-      });
-    }).length;
     var tiles = [
-      { cls: 'admitting', icon: 'i-user', value: censusToday('admittingAt'), label: 'Admitting served' },
-      { cls: 'er', icon: 'i-er', value: censusToday('erAt'), label: 'ER visits' },
-      { cls: 'ward', icon: 'i-bed', value: censusToday('wardAt'), label: 'Ward served' },
-      { cls: 'opd', icon: 'i-stethoscope', value: censusToday('opdAt'), label: 'OPD served' },
-      { cls: 'csr', icon: 'i-box', value: censusToday('csrAt'), label: 'CSR served' },
-      { cls: 'lab', icon: 'i-flask', value: censusToday('labAt'), label: 'LAB served' },
-      { cls: 'pharmacy', icon: 'i-pill', value: censusToday('pharmacyAt'), label: 'Pharmacy served' },
-      { cls: 'billing', icon: 'i-wallet', value: censusToday('billingAt'), label: 'Billing served' },
-      { cls: 'medrec', icon: 'i-doc', value: censusToday('medrecAt'), label: 'Medical Records served' },
-      { cls: 'animal', icon: 'i-alert', value: censusToday('animalBiteAt'), label: 'Animal bites' },
+      { cls: 'inpatient', icon: 'i-users', value: inpatients, label: 'Total in-patients' },
+      { cls: 'opd', icon: 'i-stethoscope', value: censusToday('opdAt'), label: 'OPD patients served' },
+      { cls: 'obgyn', icon: 'i-heart', value: censusToday('deliveryAt'), label: 'OB-GYN deliveries' },
       { cls: 'admission', icon: 'i-plus', value: censusToday('admittedAt'), label: 'Total admissions' },
-      { cls: 'discharge', icon: 'i-check', value: censusToday('dischargedAt'), label: 'Discharges' },
-      { cls: 'transfer', icon: 'i-arrow-right', value: censusToday('transferredAt'), label: 'Transfers' },
-      { cls: 'served', icon: 'i-users', value: totalServed, label: 'Total patients served' },
-      { cls: 'inpatient', icon: 'i-users', value: inpatients, label: 'Total in-patients' }
+      { cls: 'er', icon: 'i-er', value: censusToday('erAt'), label: 'ER patients served' },
+      { cls: 'lab', icon: 'i-flask', value: censusToday('labAt'), label: 'Laboratory patients served' },
+      { cls: 'discharge', icon: 'i-check', value: censusToday('dischargedAt'), label: 'Discharged patients' },
+      { cls: 'animal', icon: 'i-alert', value: censusToday('animalBiteAt'), label: 'Animal bite patients served' },
+      { cls: 'or', icon: 'i-activity', value: censusToday('surgeryAt'), label: 'Surgery operations' }
     ];
     target.innerHTML = tiles.map(function (tile) {
       return '<article class="census-tile ' + tile.cls + '">' +
@@ -1322,7 +1314,7 @@
     var updated = data.updatedAt ? 'Updated ' + timeAgo(data.updatedAt) : 'No entry';
     if (dept === 'admitting') {
       title = data.status || 'For admission';
-      sub = (data.admissionType || '') + (data.assignment ? ' · ' + data.assignment : '');
+      sub = [(data.caseCategory || ''), (data.admissionType || ''), (data.assignment || '')].filter(Boolean).join(' · ');
     } else if (dept === 'csr') {
       title = data.status || 'No request';
       sub = (data.requestType || '') + (data.item ? ' · ' + data.item : '');
@@ -1347,7 +1339,11 @@
       sub = testCount ? testCount + ' test' + (testCount === 1 ? '' : 's') : '';
     } else if (dept === 'ward') {
       title = data.bed ? 'Bed ' + data.bed : 'No bed';
-      sub = data.diagnosis || data.consultant || '';
+      var wardBits = [];
+      if (data.diagnosis) wardBits.push(data.diagnosis);
+      if (data.surgeryDone) wardBits.push('Surgery');
+      if (data.deliveryDone) wardBits.push('Delivery');
+      sub = wardBits.join(' · ');
     } else if (dept === 'pharmacy') {
       title = data.status || 'No orders';
       sub = ordersOf(p).length ? ordersOf(p).length + ' med line' + (ordersOf(p).length === 1 ? '' : 's') : '';
@@ -1371,6 +1367,7 @@
     var medrec = p.medrec || {};
     if (p.stage === 'admitting') {
       return (admitting.status || 'For admission') +
+        (admitting.caseCategory ? ' · ' + admitting.caseCategory : '') +
         (admitting.admissionType ? ' · ' + admitting.admissionType : '') +
         (admitting.assignment ? ' · ' + admitting.assignment : '');
     }
@@ -1406,7 +1403,14 @@
       if (er.spo2) bits.push('SpO₂ ' + er.spo2);
       return bits.join(' · ');
     }
-    if (p.stage === 'ward') return ward.diagnosis || ward.consultant || '';
+    if (p.stage === 'ward') {
+      var wardBits = [];
+      if (ward.diagnosis) wardBits.push(ward.diagnosis);
+      if (ward.consultant) wardBits.push(ward.consultant);
+      if (ward.surgeryDone) wardBits.push('Surgery');
+      if (ward.deliveryDone) wardBits.push('Delivery');
+      return wardBits.join(' · ');
+    }
     if (p.stage === 'pharmacy') {
       var count = ordersOf(p).length;
       return (p.pharmacy.status || '') + (count ? ' · ' + count + ' meds' : '');
@@ -1692,6 +1696,12 @@
           readonlyNote('admitting', editable) +
           '<form data-dept-form="admitting">' +
             '<div class="form-grid">' +
+              '<div class="field"><label for="admittingCategory">Case category</label>' +
+                '<select id="admittingCategory" name="caseCategory"' + dis + '>' +
+                  options([
+                    ['Medical', 'Medical'], ['Surgery', 'Surgery'], ['OB-GYN delivery', 'OB-GYN delivery']
+                  ], data.caseCategory || 'Medical') +
+                '</select></div>' +
               '<div class="field"><label for="admittingType">Admission type</label>' +
                 '<select id="admittingType" name="admissionType"' + dis + '>' +
                   options([
@@ -1986,6 +1996,13 @@
                   '<label class="check-item"><input type="checkbox" name="precautions" value="Fall precautions"' + (precautions.indexOf('Fall precautions') !== -1 ? ' checked' : '') + dis + '> Fall precautions</label>' +
                   '<label class="check-item"><input type="checkbox" name="precautions" value="Isolation precautions"' + (precautions.indexOf('Isolation precautions') !== -1 ? ' checked' : '') + dis + '> Isolation precautions</label>' +
                 '</div>' +
+              '</div>' +
+              '<div class="field full"><span class="field-label">Clinical events</span>' +
+                '<div class="check-row">' +
+                  '<label class="check-item"><input type="checkbox" name="surgeryDone"' + (ward.surgeryDone ? ' checked' : '') + dis + '> Surgery performed</label>' +
+                  '<label class="check-item"><input type="checkbox" name="deliveryDone"' + (ward.deliveryDone ? ' checked' : '') + dis + '> OB-GYN delivery</label>' +
+                '</div>' +
+                '<span class="hint">Checked events are added to the daily census once.</span>' +
               '</div>' +
               '<div class="field full"><label for="wardNote">Care plan note</label>' +
                 '<textarea id="wardNote" name="note" rows="4" maxlength="800" placeholder="Plan for the day, pending results, discharge barriers"' + dis + '>' + esc(ward.note || '') + '</textarea></div>' +
@@ -2625,7 +2642,10 @@
     var stamp = nowIso();
     var notice = '';
     if (dept === 'admitting') {
+      var previousCategory = p.admitting && p.admitting.caseCategory;
+      var caseCategory = String(fd.get('caseCategory') || 'Medical');
       p.admitting = {
+        caseCategory: caseCategory,
         admissionType: String(fd.get('admissionType') || 'ER admission'),
         attending: String(fd.get('attending') || '').trim(),
         assignment: String(fd.get('assignment') || '').trim(),
@@ -2634,8 +2654,11 @@
         updatedAt: stamp
       };
       markDeptCensus(p, 'admitting', stamp);
-      logActivity(p.id, 'admitting', 'Admitting record saved — ' + p.admitting.admissionType + ' · ' +
-        p.admitting.status + (p.admitting.attending ? ' · ' + p.admitting.attending : '') + '.');
+      if (caseCategory === 'Surgery' && previousCategory !== 'Surgery') p.census.surgeryAt = stamp;
+      if (caseCategory === 'OB-GYN delivery' && previousCategory !== 'OB-GYN delivery') p.census.deliveryAt = stamp;
+      logActivity(p.id, 'admitting', 'Admitting record saved — ' + p.admitting.caseCategory + ' · ' +
+        p.admitting.admissionType + ' · ' + p.admitting.status +
+        (p.admitting.attending ? ' · ' + p.admitting.attending : '') + '.');
     } else if (dept === 'csr') {
       p.csr = {
         requestType: String(fd.get('requestType') || 'Supplies'),
@@ -2791,6 +2814,8 @@
     } else if (dept === 'ward') {
       var previousErImport = p.ward.erImport || '';
       var previousErImportedAt = p.ward.erImportedAt || null;
+      var previousSurgery = !!p.ward.surgeryDone;
+      var previousDelivery = !!p.ward.deliveryDone;
       var erImportValue = fd.get('erImport');
       p.ward = {
         bed: String(fd.get('bed') || '').trim(),
@@ -2801,11 +2826,15 @@
         precautions: fd.getAll('precautions').map(String),
         erImport: erImportValue !== null ? String(erImportValue).trim() : previousErImport,
         erImportedAt: previousErImportedAt,
+        surgeryDone: !!fd.get('surgeryDone'),
+        deliveryDone: !!fd.get('deliveryDone'),
         updatedAt: stamp
       };
       if (p.ward.bed && p.stage !== 'er' && !isClosedStage(p.stage)) p.location = 'Ward · ' + p.ward.bed;
       if (p.ward.allergies) p.allergies = p.ward.allergies;
       if (p.stage === 'ward') markDeptCensus(p, 'ward', stamp);
+      if (p.ward.surgeryDone && !previousSurgery) p.census.surgeryAt = stamp;
+      if (p.ward.deliveryDone && !previousDelivery) p.census.deliveryAt = stamp;
       logActivity(p.id, 'ward', 'Ward record saved — ' + (p.ward.bed ? 'Bed ' + p.ward.bed : 'No bed') +
         (p.ward.consultant ? ' · ' + p.ward.consultant : '') + '.');
       var handoffResult = null;
