@@ -7,11 +7,13 @@ separate Flow desk account.
 CareFlow shares no branding, links, styles, or data with the Dialysis Companion
 site.
 
-## Live site
+## Links
 
-Open in Chrome, Safari, Edge, or any modern browser:
+- **Live site:** [https://jo42sites.github.io/Hospital-Px-Flow/](https://jo42sites.github.io/Hospital-Px-Flow/)
+- **GitHub repository:** [https://github.com/Jo42sites/Hospital-Px-Flow](https://github.com/Jo42sites/Hospital-Px-Flow)
+- **Invite a collaborator:** [Open collaborator settings](https://github.com/Jo42sites/Hospital-Px-Flow/settings/access)
 
-**https://jo42sites.github.io/Hospital-Px-Flow/**
+Open the live site in Chrome, Safari, Edge, or any modern browser.
 
 > **Demo only.** CareFlow is a workflow prototype, not an EHR, medical device,
 > or billing system. It uses Supabase Auth and a shared Supabase PostgreSQL
