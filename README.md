@@ -7,6 +7,12 @@ separate Flow desk account.
 CareFlow shares no branding, links, styles, or data with the Dialysis Companion
 site.
 
+## Live site
+
+Open in Chrome, Safari, Edge, or any modern browser:
+
+**https://jo42sites.github.io/Hospital-Px-Flow/**
+
 > **Demo only.** CareFlow is a workflow prototype, not an EHR, medical device,
 > or billing system. It uses Supabase Auth and a shared Supabase PostgreSQL
 > workspace, but it is not connected to any hospital system. Never enter real
@@ -90,8 +96,10 @@ Also included:
   The chart's Activity tab groups the trail by day, and each entry shows the
   acting department and time.
 - **Interdepartmental requests** — accept, decline, complete, or cancel; every
-  action is logged against the patient. The Requests page only lists requests
-  involving your department; Flow desk can view all.
+  action is logged against the patient. Marking a request done asks for the name
+  of the person who completed it, and that name appears on the request. The
+  Requests page only lists requests involving your department; Flow desk can
+  view all.
 - **Request attachments** — when creating a request, take a photo with the
   camera or attach images and files from the device. Up to three attachments of
   600 KB each are stored with the request. The sending department, receiving

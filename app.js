@@ -53,7 +53,7 @@
   };
   var TYPES = {
     handoff: 'Handoff',
-    medication: 'Medication',
+    medication: 'Medication/Material',
     labs: 'Labs / imaging',
     procedure: 'Procedure / OR',
     coverage: 'Coverage / LOA',
@@ -1364,10 +1364,16 @@
     }
 
     var statusText = requestStatusLabel(req.status);
+    if (req.status === 'done' && req.completedByName) {
+      statusText = 'Completed by ' + req.completedByName;
+    }
     if (sender) {
       if (req.status === 'new') statusText = 'Waiting on ' + deptLabel(req.to);
       else if (req.status === 'accepted') statusText = 'Accepted by ' + deptLabel(req.to);
-      else if (req.status === 'done') statusText = 'Completed by ' + deptLabel(req.to);
+      else if (req.status === 'done') {
+        statusText = 'Completed by ' + (req.completedByName || deptLabel(req.to)) +
+          (req.completedByName ? ' · ' + deptLabel(req.to) : '');
+      }
       else if (req.status === 'declined') statusText = 'Declined by ' + deptLabel(req.to);
     }
 
@@ -3087,6 +3093,17 @@
     if (action === 'decline' && !window.confirm('Decline this request? The sending department will see that it was declined.')) return;
     if (action === 'cancel' && !window.confirm('Cancel this request?')) return;
 
+    var completedByName = '';
+    if (action === 'done') {
+      var enteredName = window.prompt('Who completed this request? Enter the name.', '');
+      if (enteredName === null) return;
+      completedByName = enteredName.trim();
+      if (!completedByName) {
+        toast('Enter the name of the person who completed the request.');
+        return;
+      }
+    }
+
     var actorName = role === 'flow' ? 'Flow desk' : roleName(role);
     var stamp = nowIso();
     if (action === 'accept') req.status = 'accepted';
@@ -3097,6 +3114,9 @@
 
     req.updatedAt = stamp;
     if (action === 'done') {
+      req.completedByName = completedByName;
+      req.completedAt = stamp;
+      req.completedByDept = role;
       var requestPatient = patientById(req.patientId);
       if (requestPatient) markDeptCensus(requestPatient, req.to, stamp);
     }
@@ -3104,10 +3124,13 @@
     req.events.push({
       at: stamp,
       by: role === 'flow' ? req.to : role,
-      text: (ACTOR_VERB[action] ? ACTOR_VERB[action].charAt(0).toUpperCase() + ACTOR_VERB[action].slice(1) : 'Updated') + ' by ' + actorName
+      text: action === 'done'
+        ? 'Completed by ' + completedByName + ' (' + actorName + ')'
+        : (ACTOR_VERB[action] ? ACTOR_VERB[action].charAt(0).toUpperCase() + ACTOR_VERB[action].slice(1) : 'Updated') + ' by ' + actorName
     });
     logActivity(req.patientId, role === 'flow' ? req.to : role,
-      actorName + ' ' + (ACTOR_VERB[action] || 'updated') + ' ' + deptLabel(req.from) + ' → ' + deptLabel(req.to) + ' request (' + (TYPES[req.type] || 'request') + ').');
+      actorName + ' ' + (ACTOR_VERB[action] || 'updated') + ' ' + deptLabel(req.from) + ' → ' + deptLabel(req.to) + ' request (' + (TYPES[req.type] || 'request') + ')' +
+      (completedByName ? ' — done by ' + completedByName : '') + '.');
 
     if (action === 'decline') {
       var declinedPatient = patientById(req.patientId);
@@ -3518,8 +3541,9 @@
         if (!remoteReady || !payload || !payload.new) return;
         var incoming = normalizeState(payload.new.state);
         if (!incoming) return;
-        if (JSON.stringify(incoming) === JSON.stringify(state)) return;
-        state = incoming;
+        var merged = mergeWorkspace(state, incoming);
+        if (JSON.stringify(merged) === JSON.stringify(state)) return;
+        state = merged;
         render();
         announceNewNotifications();
         toast('Workspace updated by another department.');
