@@ -416,6 +416,7 @@
   var currentProfile = null;
   var currentUserEmail = '';
   var currentHospitalId = null;
+  var recoveryMode = false;
   var remoteReady = false;
   var saveTimer = null;
   var workspaceChannel = null;
@@ -857,11 +858,13 @@
   function renderRole() {
     var pills = $('#rolePills');
     var signOut = $('#signOutBtn');
+    var changePassword = $('#changePasswordBtn');
     var label = $('#roleLabel');
     if (!pills) return;
     if (!currentProfile) {
       pills.innerHTML = '';
       if (signOut) signOut.hidden = true;
+      if (changePassword) changePassword.hidden = true;
       return;
     }
     if (label) label.textContent = 'Signed in as';
@@ -877,6 +880,7 @@
           '</button>';
       }).join('');
       if (signOut) signOut.hidden = false;
+      if (changePassword) changePassword.hidden = false;
       return;
     }
     var def = ROLES[role] || FLOW;
@@ -888,6 +892,7 @@
       (count ? '<span class="role-count" aria-label="' + count + ' open request' + (count === 1 ? '' : 's') + '">' + count + '</span>' : '') +
       '</span>';
     if (signOut) signOut.hidden = false;
+    if (changePassword) changePassword.hidden = false;
   }
 
   function renderNav() {
@@ -3502,9 +3507,13 @@
     var error = $('#loginError');
     var loginForm = $('#loginForm');
     var registerForm = $('#registerHospitalForm');
+    var resetForm = $('#resetPasswordForm');
+    var resetFields = $('#resetCodeFields');
     if (gate) gate.hidden = false;
     if (loginForm) loginForm.hidden = false;
     if (registerForm) registerForm.hidden = true;
+    if (resetForm) resetForm.hidden = true;
+    if (resetFields) resetFields.hidden = true;
     if (error) {
       error.hidden = !message;
       error.textContent = message || '';
@@ -3549,6 +3558,43 @@
         toast('Workspace updated by another department.');
       })
       .subscribe();
+  }
+
+  async function createDepartmentAccount(email, password, department, hospitalId) {
+    var response = await fetch(SUPABASE_URL + '/auth/v1/signup', {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: 'Bearer ' + SUPABASE_ANON_KEY,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        email: email,
+        password: password,
+        data: { department: department, hospital_id: hospitalId }
+      })
+    });
+    var data = await response.json().catch(function () { return {}; });
+    if (!response.ok) {
+      throw new Error(data.msg || data.message || data.error_description || 'Could not create account for ' + department + '.');
+    }
+    return data;
+  }
+
+  function openPasswordDialog(isRecovery) {
+    recoveryMode = !!isRecovery;
+    var dialog = $('#passwordDialog');
+    var form = $('#passwordForm');
+    var title = $('#passwordDialogTitle');
+    var submit = $('#passwordSubmit');
+    var error = $('#passwordError');
+    if (!dialog || !form) return;
+    form.reset();
+    if (title) title.textContent = recoveryMode ? 'Set new password' : 'Change password';
+    if (submit) submit.textContent = recoveryMode ? 'Set password' : 'Update password';
+    if (error) { error.hidden = true; error.textContent = ''; }
+    if (!dialog.open) dialog.showModal();
+    $('#newPassword').focus();
   }
 
   async function bootSession(session) {
@@ -3605,6 +3651,12 @@
         clearNotificationStack();
         renderRole();
         showAuthGate('');
+      } else if (event === 'PASSWORD_RECOVERY') {
+        bootSession(session).then(function () {
+          openPasswordDialog(true);
+        }).catch(function () {
+          showAuthGate('Could not start password recovery. Request a new reset link.');
+        });
       }
     });
   }
@@ -3660,6 +3712,7 @@
       showRegisterBtn.addEventListener('click', function () {
         loginForm.hidden = true;
         registerForm.hidden = false;
+        $('#resetPasswordForm').hidden = true;
         $('#registerHospitalName').focus();
       });
     }
@@ -3667,6 +3720,7 @@
       showLoginBtn.addEventListener('click', function () {
         registerForm.hidden = true;
         loginForm.hidden = false;
+        $('#resetPasswordForm').hidden = true;
         $('#loginEmail').focus();
       });
     }
@@ -3681,12 +3735,37 @@
         var hospitalName = $('#registerHospitalName').value.trim();
         var email = $('#registerEmail').value.trim();
         var password = $('#registerPassword').value;
+        var departments = ['admitting', 'er', 'ward', 'opd', 'csr', 'lab', 'pharmacy', 'billing', 'medrec'];
+        var departmentAccounts = departments.map(function (key) {
+          return {
+            department: key,
+            email: $('#regEmail-' + key).value.trim(),
+            password: $('#regPassword-' + key).value
+          };
+        });
         if (error) { error.hidden = true; error.textContent = ''; }
         if (status) { status.hidden = true; status.textContent = ''; }
         if (!hospitalName || !email || !password) return;
+        if (password.length < 8) {
+          if (error) { error.hidden = false; error.textContent = 'The Flow main password must be at least 8 characters.'; }
+          return;
+        }
+        var allEmails = [email.toLowerCase()].concat(departmentAccounts.map(function (a) { return a.email.toLowerCase(); }));
+        if (allEmails.some(function (value) { return !value; })) {
+          if (error) { error.hidden = false; error.textContent = 'Enter an email for the Flow account and every department.'; }
+          return;
+        }
+        if (new Set(allEmails).size !== allEmails.length) {
+          if (error) { error.hidden = false; error.textContent = 'Each account must use a different email address.'; }
+          return;
+        }
+        if (departmentAccounts.some(function (a) { return a.password.length < 8; })) {
+          if (error) { error.hidden = false; error.textContent = 'Every department password must be at least 8 characters.'; }
+          return;
+        }
         if (submit) {
           submit.disabled = true;
-          submit.textContent = 'Creating hospital…';
+          submit.textContent = 'Creating hospital and accounts…';
         }
         var result = await supabaseClient.auth.signUp({
           email: email,
@@ -3699,7 +3778,38 @@
             error.textContent = result.error.message;
           }
         } else if (result.data.session) {
-          await bootSession(result.data.session);
+          var profileResult = await supabaseClient.from('profiles')
+            .select('hospital_id')
+            .eq('id', result.data.session.user.id)
+            .single();
+          var hospitalId = profileResult.data && profileResult.data.hospital_id;
+          if (profileResult.error || !hospitalId) {
+            if (error) {
+              error.hidden = false;
+              error.textContent = 'Hospital was created, but its workspace could not be linked.';
+            }
+          } else {
+            var failures = [];
+            for (var i = 0; i < departmentAccounts.length; i += 1) {
+              var account = departmentAccounts[i];
+              try {
+                await createDepartmentAccount(account.email, account.password, account.department, hospitalId);
+              } catch (err) {
+                failures.push(DEPTS[account.department].short + ': ' + err.message);
+              }
+            }
+            if (failures.length) {
+              if (error) {
+                error.hidden = false;
+                error.textContent = 'Hospital created, but some department accounts failed — ' + failures.join(' · ');
+              }
+            }
+            await bootSession(result.data.session);
+            if (!failures.length) {
+              toast('Hospital and all department accounts created.');
+              registerForm.reset();
+            }
+          }
         } else {
           if (status) {
             status.hidden = false;
@@ -3710,6 +3820,131 @@
         if (submit) {
           submit.disabled = false;
           submit.textContent = 'Create hospital';
+        }
+      });
+    }
+
+    var resetForm = $('#resetPasswordForm');
+    var showResetBtn = $('#showResetBtn');
+    var showLoginFromReset = $('#showLoginFromReset');
+    var resetFields = $('#resetCodeFields');
+    if (showResetBtn && resetForm && loginForm) {
+      showResetBtn.addEventListener('click', function () {
+        loginForm.hidden = true;
+        if (registerForm) registerForm.hidden = true;
+        resetForm.hidden = false;
+        $('#resetEmail').focus();
+      });
+    }
+    if (showLoginFromReset && resetForm && loginForm) {
+      showLoginFromReset.addEventListener('click', function () {
+        resetForm.hidden = true;
+        loginForm.hidden = false;
+        $('#loginEmail').focus();
+      });
+    }
+    var sendResetCodeBtn = $('#sendResetCodeBtn');
+    if (sendResetCodeBtn && resetForm) {
+      sendResetCodeBtn.addEventListener('click', async function () {
+        if (!supabaseClient) return;
+        var email = $('#resetEmail').value.trim();
+        var error = $('#resetError');
+        var status = $('#resetStatus');
+        if (error) { error.hidden = true; error.textContent = ''; }
+        if (status) { status.hidden = true; status.textContent = ''; }
+        if (!email) {
+          if (error) { error.hidden = false; error.textContent = 'Enter your account email first.'; }
+          return;
+        }
+        sendResetCodeBtn.disabled = true;
+        sendResetCodeBtn.textContent = 'Sending code…';
+        var result = await supabaseClient.auth.resetPasswordForEmail(email, {
+          redirectTo: window.location.origin + window.location.pathname
+        });
+        sendResetCodeBtn.disabled = false;
+        sendResetCodeBtn.textContent = 'Send reset link';
+        if (result.error) {
+          if (error) { error.hidden = false; error.textContent = result.error.message; }
+          return;
+        }
+        if (resetFields) resetFields.hidden = false;
+        if (status) {
+          status.hidden = false;
+          status.textContent = 'Reset link sent. Open the email link, or enter the code if one is shown.';
+        }
+        $('#resetCode').focus();
+      });
+    }
+    if (resetForm) {
+      resetForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        if (!supabaseClient) return;
+        var email = $('#resetEmail').value.trim();
+        var token = $('#resetCode').value.trim();
+        var newPassword = $('#resetNewPassword').value;
+        var error = $('#resetError');
+        var status = $('#resetStatus');
+        if (error) { error.hidden = true; error.textContent = ''; }
+        if (status) { status.hidden = true; status.textContent = ''; }
+        if (!token || !newPassword) {
+          if (error) { error.hidden = false; error.textContent = 'Enter the reset code and your new password.'; }
+          return;
+        }
+        if (newPassword.length < 8) {
+          if (error) { error.hidden = false; error.textContent = 'The new password must be at least 8 characters.'; }
+          return;
+        }
+        var verify = await supabaseClient.auth.verifyOtp({ email: email, token: token, type: 'recovery' });
+        if (verify.error) {
+          if (error) { error.hidden = false; error.textContent = verify.error.message; }
+          return;
+        }
+        var update = await supabaseClient.auth.updateUser({ password: newPassword });
+        if (update.error) {
+          if (error) { error.hidden = false; error.textContent = update.error.message; }
+          return;
+        }
+        await supabaseClient.auth.signOut();
+        showAuthGate('Password updated. Sign in with your new password.');
+        resetForm.reset();
+        if (resetFields) resetFields.hidden = true;
+      });
+    }
+
+    var changePasswordBtn = $('#changePasswordBtn');
+    var passwordDialog = $('#passwordDialog');
+    var passwordForm = $('#passwordForm');
+    if (changePasswordBtn && passwordDialog && passwordForm) {
+      changePasswordBtn.addEventListener('click', function () {
+        openPasswordDialog(false);
+      });
+      passwordForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        if (!supabaseClient) return;
+        var password = $('#newPassword').value;
+        var confirm = $('#confirmPassword').value;
+        var error = $('#passwordError');
+        if (error) { error.hidden = true; error.textContent = ''; }
+        if (password.length < 8) {
+          if (error) { error.hidden = false; error.textContent = 'Use at least 8 characters.'; }
+          return;
+        }
+        if (password !== confirm) {
+          if (error) { error.hidden = false; error.textContent = 'The passwords do not match.'; }
+          return;
+        }
+        var result = await supabaseClient.auth.updateUser({ password: password });
+        if (result.error) {
+          if (error) { error.hidden = false; error.textContent = result.error.message; }
+          return;
+        }
+        passwordDialog.close();
+        if (recoveryMode) {
+          recoveryMode = false;
+          await supabaseClient.auth.signOut();
+          showAuthGate('Password updated. Sign in with your new password.');
+        } else {
+          toast('Password updated.');
         }
       });
     }

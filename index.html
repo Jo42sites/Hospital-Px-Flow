@@ -25,6 +25,7 @@
       <button class="btn btn-primary auth-submit" type="submit" id="loginSubmit">Sign in</button>
       <p class="auth-note">Use the shared account assigned to your department.</p>
       <p class="auth-switch"><button type="button" id="showRegisterBtn">Register a hospital</button></p>
+      <p class="auth-switch"><button type="button" id="showResetBtn">Forgot password?</button></p>
     </form>
 
     <form class="auth-card" id="registerHospitalForm" hidden>
@@ -37,10 +38,44 @@
       <input id="registerEmail" type="email" autocomplete="username" required placeholder="flow@hospital.com">
       <label for="registerPassword">Password</label>
       <input id="registerPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters">
+      <div class="register-depts">
+        <p class="register-section-title">Department accounts</p>
+        <p class="auth-note">Create one login for each department. Use different emails and passwords.</p>
+        <div class="dept-account-list">
+          <div class="dept-account-row"><strong>Admitting</strong><input type="email" id="regEmail-admitting" data-reg-email="admitting" required placeholder="Email"><input type="password" id="regPassword-admitting" data-reg-password="admitting" minlength="8" required placeholder="Password"></div>
+          <div class="dept-account-row"><strong>ER</strong><input type="email" id="regEmail-er" data-reg-email="er" required placeholder="Email"><input type="password" id="regPassword-er" data-reg-password="er" minlength="8" required placeholder="Password"></div>
+          <div class="dept-account-row"><strong>Ward</strong><input type="email" id="regEmail-ward" data-reg-email="ward" required placeholder="Email"><input type="password" id="regPassword-ward" data-reg-password="ward" minlength="8" required placeholder="Password"></div>
+          <div class="dept-account-row"><strong>OPD</strong><input type="email" id="regEmail-opd" data-reg-email="opd" required placeholder="Email"><input type="password" id="regPassword-opd" data-reg-password="opd" minlength="8" required placeholder="Password"></div>
+          <div class="dept-account-row"><strong>CSR</strong><input type="email" id="regEmail-csr" data-reg-email="csr" required placeholder="Email"><input type="password" id="regPassword-csr" data-reg-password="csr" minlength="8" required placeholder="Password"></div>
+          <div class="dept-account-row"><strong>LAB</strong><input type="email" id="regEmail-lab" data-reg-email="lab" required placeholder="Email"><input type="password" id="regPassword-lab" data-reg-password="lab" minlength="8" required placeholder="Password"></div>
+          <div class="dept-account-row"><strong>Pharmacy</strong><input type="email" id="regEmail-pharmacy" data-reg-email="pharmacy" required placeholder="Email"><input type="password" id="regPassword-pharmacy" data-reg-password="pharmacy" minlength="8" required placeholder="Password"></div>
+          <div class="dept-account-row"><strong>Billing</strong><input type="email" id="regEmail-billing" data-reg-email="billing" required placeholder="Email"><input type="password" id="regPassword-billing" data-reg-password="billing" minlength="8" required placeholder="Password"></div>
+          <div class="dept-account-row"><strong>Medical Records</strong><input type="email" id="regEmail-medrec" data-reg-email="medrec" required placeholder="Email"><input type="password" id="regPassword-medrec" data-reg-password="medrec" minlength="8" required placeholder="Password"></div>
+        </div>
+      </div>
       <p class="auth-note" id="registerStatus" hidden></p>
       <p class="auth-error" id="registerError" role="alert" hidden></p>
       <button class="btn btn-primary auth-submit" type="submit" id="registerSubmit">Create hospital</button>
       <p class="auth-switch"><button type="button" id="showLoginBtn">Back to sign in</button></p>
+    </form>
+
+    <form class="auth-card" id="resetPasswordForm" hidden>
+      <span class="brand-mark auth-mark" aria-hidden="true"><svg><use href="#i-logo"/></svg></span>
+      <h1>Reset password</h1>
+      <p class="auth-sub">Enter your account email and we will send a secure reset link.</p>
+      <label for="resetEmail">Email</label>
+      <input id="resetEmail" type="email" autocomplete="username" required placeholder="department@hospital.com">
+      <button class="btn btn-secondary auth-submit" type="button" id="sendResetCodeBtn">Send reset link</button>
+      <div id="resetCodeFields" hidden>
+        <label for="resetCode">Reset code (if shown in the email)</label>
+        <input id="resetCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="Code from email">
+        <label for="resetNewPassword">New password</label>
+        <input id="resetNewPassword" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters">
+        <button class="btn btn-primary auth-submit" type="submit" id="resetSubmit">Reset password</button>
+      </div>
+      <p class="auth-note" id="resetStatus" hidden></p>
+      <p class="auth-error" id="resetError" role="alert" hidden></p>
+      <p class="auth-switch"><button type="button" id="showLoginFromReset">Back to sign in</button></p>
     </form>
   </div>
 
@@ -139,7 +174,10 @@
     <div class="shell role-inner">
       <span class="role-label" id="roleLabel">Signed in as</span>
       <div class="role-pills" id="rolePills" role="group" aria-label="Signed-in department"></div>
-      <button class="link-btn role-signout" type="button" id="signOutBtn" hidden>Sign out</button>
+      <div class="role-actions">
+        <button class="link-btn" type="button" id="changePasswordBtn" hidden>Change password</button>
+        <button class="link-btn role-signout" type="button" id="signOutBtn" hidden>Sign out</button>
+      </div>
     </div>
   </div>
 
@@ -472,6 +510,34 @@
     </div>
   </dialog>
 
+  <dialog id="passwordDialog" aria-labelledby="passwordDialogTitle">
+    <form id="passwordForm">
+      <div class="dialog-head">
+        <div>
+          <h2 id="passwordDialogTitle">Change password</h2>
+        </div>
+        <button class="icon-btn" type="button" data-close-dialog aria-label="Close dialog"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="dialog-body">
+        <div class="form-grid">
+          <div class="field full">
+            <label for="newPassword">New password</label>
+            <input id="newPassword" name="password" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters">
+          </div>
+          <div class="field full">
+            <label for="confirmPassword">Confirm new password</label>
+            <input id="confirmPassword" name="confirm" type="password" autocomplete="new-password" minlength="8" required placeholder="Repeat new password">
+          </div>
+        </div>
+        <p class="form-error" id="passwordError" role="alert" hidden></p>
+      </div>
+      <div class="dialog-foot">
+        <button class="btn btn-ghost" type="button" data-close-dialog>Cancel</button>
+        <button class="btn btn-primary" type="submit" id="passwordSubmit">Update password</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="moveDialog" aria-labelledby="moveDialogTitle">
     <form id="moveForm">
       <div class="dialog-head">
@@ -637,6 +703,6 @@
   </button>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=20261214g"></script>
+  <script src="app.js?v=20261214i"></script>
 </body>
 </html>

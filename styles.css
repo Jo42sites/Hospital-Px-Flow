@@ -251,10 +251,19 @@ svg:not(.svg-sprite) {
 .auth-gate[hidden] { display: none; }
 .auth-card {
   width: min(390px, 100%);
+  max-height: calc(100vh - 40px); overflow-y: auto;
   padding: 28px;
   background: #fff; border-radius: 16px;
   box-shadow: 0 24px 60px rgba(0, 0, 0, .3);
 }
+#registerHospitalForm { width: min(720px, 100%); }
+.register-depts { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.register-section-title { margin: 0 0 .2rem; color: var(--ink); font-size: .82rem; font-weight: 800; }
+.dept-account-list { display: grid; gap: 8px; margin-top: 12px; }
+.dept-account-row { display: grid; grid-template-columns: 120px minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: center; }
+.dept-account-row strong { font-size: .7rem; color: var(--ink-2); }
+.dept-account-row input { margin: 0; padding: 8px 9px; font-size: .74rem; }
+@media (max-width: 700px) { .dept-account-row { grid-template-columns: 1fr; gap: 5px; } }
 .auth-mark {
   width: 48px; height: 48px; border-radius: 13px;
   display: grid; place-items: center;
@@ -287,7 +296,9 @@ svg:not(.svg-sprite) {
   font: inherit; font-size: .72rem; font-weight: 800; cursor: pointer; padding: 4px;
 }
 .auth-switch button:hover { text-decoration: underline; }
-.role-signout { margin-left: auto; color: var(--muted); font-size: .72rem; }
+.role-actions { margin-left: auto; display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+.role-actions .link-btn { color: var(--muted); font-size: .72rem; }
+.role-signout { color: var(--muted); font-size: .72rem; }
 .role-pill.account-pill { cursor: default; background: #f8fafc; color: var(--navy); font-weight: 800; }
 .role-pill.account-pill svg { color: var(--primary); }
 
