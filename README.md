@@ -1,7 +1,7 @@
 # CareFlow
 
-A demo of coordinated hospital patient flow across **Admitting, Emergency
-(ER), Ward, Isolation Ward, OPD, Animal Bite Clinic, CSR, LAB, Pharmacy,
+A demo of coordinated hospital patient flow across **OPD, Emergency (ER),
+Admitting, Ward, Isolation Ward, Animal Bite Clinic, CSR, Pharmacy, Laboratory,
 Billing, and Medical Records**, with a separate Flow desk account.
 
 CareFlow shares no branding, links, styles, or data with the Dialysis Companion

@@ -40,8 +40,8 @@
     discharged: { key: 'discharged', name: 'Discharged', short: 'Discharged', icon: 'i-check', desc: 'Visit complete' },
     transferred: { key: 'transferred', name: 'Transferred', short: 'Transferred', icon: 'i-arrow-right', desc: 'Transferred to another facility' }
   };
-  var ORDER = ['admitting', 'er', 'ward', 'isolation', 'opd', 'animalbite', 'csr', 'lab', 'pharmacy', 'billing', 'medrec'];
-  var ROLE_ORDER = ['admitting', 'er', 'ward', 'isolation', 'opd', 'animalbite', 'csr', 'lab', 'pharmacy', 'billing', 'medrec', 'flow'];
+  var ORDER = ['opd', 'er', 'admitting', 'ward', 'isolation', 'animalbite', 'csr', 'pharmacy', 'lab', 'billing', 'medrec'];
+  var ROLE_ORDER = ['opd', 'er', 'admitting', 'ward', 'isolation', 'animalbite', 'csr', 'pharmacy', 'lab', 'billing', 'medrec', 'flow'];
 
   var PRIORITIES = {
     p1: { label: 'P1', full: 'P1 — critical', cls: 'p1' },
@@ -3916,7 +3916,7 @@
         var hospitalName = $('#registerHospitalName').value.trim();
         var email = $('#registerEmail').value.trim();
         var password = $('#registerPassword').value;
-        var departments = ['admitting', 'er', 'ward', 'isolation', 'opd', 'animalbite', 'csr', 'lab', 'pharmacy', 'billing', 'medrec'];
+        var departments = ['opd', 'er', 'admitting', 'ward', 'isolation', 'animalbite', 'csr', 'pharmacy', 'lab', 'billing', 'medrec'];
         var departmentAccounts = departments.map(function (key) {
           return {
             department: key,
