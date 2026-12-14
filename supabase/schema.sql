@@ -15,7 +15,7 @@ on conflict (id) do nothing;
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   email text,
-  department text not null check (department in ('admitting','er','ward','opd','csr','lab','pharmacy','billing','medrec','flow')),
+  department text not null check (department in ('admitting','er','ward','isolation','opd','animalbite','csr','lab','pharmacy','billing','medrec','flow')),
   hospital_id text references public.hospitals(id),
   is_developer boolean not null default false,
   created_at timestamptz not null default now()
