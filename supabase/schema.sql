@@ -3,7 +3,8 @@ create extension if not exists pgcrypto;
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   email text,
-  department text not null check (department in ('admitting','er','ward','opd','csr','lab','pharmacy','billing','medrec','flow','developer')),
+  department text not null check (department in ('admitting','er','ward','opd','csr','lab','pharmacy','billing','medrec','flow')),
+  is_developer boolean not null default false,
   created_at timestamptz not null default now()
 );
 
