@@ -29,11 +29,9 @@ accounts are provisioned by the administrator.
 | `billing@hospitalpxflow.app` | Billing |
 | `medrec@hospitalpxflow.app` | Medical Records |
 | `flow@hospitalpxflow.app` | Flow desk |
-| `developer@hospitalpxflow.app` | Developer — can switch among all departments for testing |
 
 Passwords are kept outside this public repository. The signed-in department
-comes from the account profile and cannot be changed from a normal department
-account. Only the developer account exposes the temporary department switcher.
+comes from the account profile and cannot be changed from a department account.
 
 ## Run it
 
