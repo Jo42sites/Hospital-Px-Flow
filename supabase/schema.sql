@@ -395,6 +395,12 @@ as $$
       where nullif(p->'census'->>'deliveryAt', '') is not null
         and (nullif(p->'census'->>'deliveryAt', '')::timestamptz)::date = current_date
     ),
+    'admissionAt', (
+      select count(*) from jsonb_array_elements(coalesce(p_state->'patients', '[]'::jsonb)) p
+      where p->'admitting'->>'status' = 'Admitted'
+        and nullif(p->'census'->>'admissionAt', '') is not null
+        and (nullif(p->'census'->>'admissionAt', '')::timestamptz)::date = current_date
+    ),
     'admittedAt', (
       select count(*) from jsonb_array_elements(coalesce(p_state->'patients', '[]'::jsonb)) p
       where nullif(p->'census'->>'admittedAt', '') is not null
