@@ -163,10 +163,12 @@ Also included:
   and activity history instead of creating more alerts. Flow desk can view alerts
   across all departments but cannot act on them. A request sender sees
   **“Waiting on [department]”** on the request; the action alert appears in the
-  receiving department's bell. Every new request and every patient move plays
-  the notification chime (each new incoming alert sounds separately). New alerts
-  stack in a side panel and remain there until manually dismissed or marked read.
-  Dismissing the panel does not mark the alert as read.
+  receiving department's bell. Every new incoming request and every patient move
+  plays the notification chime only on the department that received the alert
+  (each new incoming alert sounds separately); the sending department does not
+  chime for its own outgoing action. New alerts stack in a side panel and remain
+  there until manually dismissed or marked read. Dismissing the panel does not
+  mark the alert as read.
 - **Remove a patient** — ER and Ward can move any patient to Trash from the
   chart; Pharmacy and Billing can move a patient in their own stage. All linked
   requests, notifications, and activity move with them. Flow desk can view Trash

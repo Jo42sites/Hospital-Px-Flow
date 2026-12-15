@@ -2972,7 +2972,6 @@
       (opts && opts.kind) || 'request',
       req.id
     );
-    playNotificationSound();
     return req;
   }
 
@@ -3447,7 +3446,6 @@
         if (!existingHandoff.events) existingHandoff.events = [];
         existingHandoff.events.push({ at: stamp, by: fromDept, text: 'Patient transferred — please receive and import the handoff' });
         notify(destination, p.id, arrivalNotification, 'transfer', existingHandoff.id);
-        playNotificationSound();
       } else {
         createRequest(
           p.id,
@@ -3460,7 +3458,6 @@
         );
       }
     }
-    if (isClosedStage(destination)) playNotificationSound();
     save();
     var dialog = $('#moveDialog');
     if (dialog && dialog.open) dialog.close();
