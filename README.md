@@ -139,8 +139,10 @@ Also included:
   **Flow desk** is view-only oversight and must sign in with a department account
   to act.
 - **Patient information** — any department can change the patient's name, age,
-  sex, priority, reason for visit, and allergies. Changes update every department
-  view and are recorded in the activity trail.
+  sex, priority, reason for visit, and allergies. Patient names use the format
+  **Last name, First name Middle name Suffix** (example:
+  `Dela Cruz, Juan Santos Jr.`). Changes update every department view and are
+  recorded in the activity trail.
 - **Automatic handoffs** — moving a patient to another stage notifies the
   receiving department with a bell alert and a handoff request.
 - **ER admission handoff** — saving the ER disposition as **Admit to ward**

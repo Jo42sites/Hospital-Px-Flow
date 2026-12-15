@@ -360,8 +360,9 @@
         <p class="form-note"><svg aria-hidden="true"><use href="#i-info"/></svg> Demo only · no real patient data.</p>
         <div class="form-grid">
           <div class="field full">
-            <label for="npName">Full name <span class="req">*</span></label>
-            <input id="npName" name="name" required maxlength="80" autocomplete="off" placeholder="Full name">
+            <label for="npName">Patient name <span class="req">*</span></label>
+            <input id="npName" name="name" required maxlength="80" autocomplete="off" placeholder="Dela Cruz, Juan Santos Jr." aria-describedby="npNameHint">
+            <p class="field-hint" id="npNameHint">Use format: Last name, First name Middle name Suffix</p>
           </div>
           <div class="field">
             <label for="npAge">Age</label>
@@ -634,8 +635,9 @@
         <p class="form-note"><svg aria-hidden="true"><use href="#i-info"/></svg> MRN <b id="piMrn"></b> · shared record</p>
         <div class="form-grid">
           <div class="field full">
-            <label for="piName">Full name <span class="req">*</span></label>
-            <input id="piName" name="name" required maxlength="80" autocomplete="off">
+            <label for="piName">Patient name <span class="req">*</span></label>
+            <input id="piName" name="name" required maxlength="80" autocomplete="off" placeholder="Dela Cruz, Juan Santos Jr." aria-describedby="piNameHint">
+            <p class="field-hint" id="piNameHint">Use format: Last name, First name Middle name Suffix</p>
           </div>
           <div class="field">
             <label for="piAge">Age</label>
@@ -724,6 +726,6 @@
   </button>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=20261215c"></script>
+  <script src="app.js?v=20261215d"></script>
 </body>
 </html>

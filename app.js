@@ -2534,6 +2534,26 @@
     if (toggle) toggle.setAttribute('aria-expanded', 'false');
   }
 
+  var PATIENT_NAME_HINT = 'Use format: Last name, First name Middle name Suffix';
+  var PATIENT_NAME_ERROR = 'Use format: Last name, First name Middle name Suffix. Example: Dela Cruz, Juan Santos Jr.';
+
+  function normalizePatientName(value) {
+    var collapsed = String(value || '').replace(/\s+/g, ' ').trim();
+    var comma = collapsed.indexOf(',');
+    if (comma <= 0 || comma !== collapsed.lastIndexOf(',')) return '';
+    var lastName = collapsed.slice(0, comma).trim();
+    var rest = collapsed.slice(comma + 1).trim();
+    if (!lastName || !rest) return '';
+    return lastName + ', ' + rest;
+  }
+
+  function setNameHint(hintId, message, isError) {
+    var hint = $('#' + hintId);
+    if (!hint) return;
+    hint.textContent = message || PATIENT_NAME_HINT;
+    hint.classList.toggle('is-error', !!isError);
+  }
+
   function openPatientDialog(stage) {
     if (role === 'flow') {
       toast('Flow desk is view-only. Sign in with a department account to register a patient.');
@@ -2542,6 +2562,7 @@
     var form = $('#patientForm');
     if (!form) return;
     form.reset();
+    setNameHint('npNameHint', PATIENT_NAME_HINT, false);
     var startingStage = stage && DEPTS[stage] ? stage : (DEPTS[role] ? role : 'er');
     $('#npStage').value = startingStage;
     $('#npPriority').value = 'p2';
@@ -3599,6 +3620,7 @@
       return;
     }
     patientInfoId = p.id;
+    setNameHint('piNameHint', PATIENT_NAME_HINT, false);
     var mrn = $('#piMrn');
     if (mrn) mrn.textContent = p.mrn;
     $('#piName').value = p.name || '';
@@ -3620,12 +3642,15 @@
       return;
     }
     var fd = new FormData(form);
-    var name = String(fd.get('name') || '').trim();
+    var name = normalizePatientName(fd.get('name'));
     if (!name) {
+      setNameHint('piNameHint', PATIENT_NAME_ERROR, true);
+      toast(PATIENT_NAME_ERROR);
       var nameInput = $('#piName');
       if (nameInput) nameInput.focus();
       return;
     }
+    setNameHint('piNameHint', PATIENT_NAME_HINT, false);
     var oldAllergies = p.allergies || '';
     p.name = name;
     p.age = String(fd.get('age') || '').trim();
@@ -4468,6 +4493,17 @@
       });
     }
 
+    [['#npName', 'npNameHint'], ['#piName', 'piNameHint']].forEach(function (pair) {
+      var input = $(pair[0]);
+      if (!input) return;
+      input.addEventListener('input', function () {
+        var hint = $('#' + pair[1]);
+        if (hint && hint.classList.contains('is-error')) {
+          setNameHint(pair[1], PATIENT_NAME_HINT, false);
+        }
+      });
+    });
+
     var fromSelect = $('#rqFrom');
     if (fromSelect) {
       fromSelect.addEventListener('change', function () {
@@ -4480,12 +4516,15 @@
       patientForm.addEventListener('submit', function (e) {
         e.preventDefault();
         var fd = new FormData(patientForm);
-        var name = String(fd.get('name') || '').trim();
+        var name = normalizePatientName(fd.get('name'));
         if (!name) {
+          setNameHint('npNameHint', PATIENT_NAME_ERROR, true);
+          toast(PATIENT_NAME_ERROR);
           var input = $('#npName');
           if (input) input.focus();
           return;
         }
+        setNameHint('npNameHint', PATIENT_NAME_HINT, false);
         addPatient({
           name: name,
           age: String(fd.get('age') || '').trim(),
