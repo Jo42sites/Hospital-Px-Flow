@@ -180,6 +180,13 @@ as $$
   select '{"version":2,"seq":{"patient":1000,"request":2000,"activity":3000,"notification":4000,"trash":5000,"mrn":1001},"patients":[],"requests":[],"activity":[],"notifications":[],"trash":[]}'::jsonb;
 $$;
 
+create or replace function public.is_patient_name_valid(p_name text)
+returns boolean
+language sql immutable
+as $$
+  select coalesce(p_name, '') ~ '^\s*[^,]+\s*,\s*[^,]+\s*$';
+$$;
+
 create or replace function public.role_patient_visible(p_patient jsonb, p_requests jsonb, p_role text)
 returns boolean
 language sql immutable
@@ -673,6 +680,9 @@ begin
               end if;
             end if;
           end loop;
+          if not public.is_patient_name_valid(v_merged->>'name') then
+            raise exception 'Patient name must use Last name, First name Middle name Suffix format.';
+          end if;
           if not (v_proposed_patient_ids ? v_id) then
             v_new_patients := v_new_patients || jsonb_build_array(v_merged);
             v_proposed_patient_ids := v_proposed_patient_ids || jsonb_build_array(v_id);
@@ -681,6 +691,9 @@ begin
       else
         v_restored := v_visible_trash_ids ? v_id;
         if v_restored or (public.is_department_key(v_item->>'stage') and v_item->>'stage' = v_role) then
+          if not public.is_patient_name_valid(v_item->>'name') then
+            raise exception 'Patient name must use Last name, First name Middle name Suffix format.';
+          end if;
           if not (v_proposed_patient_ids ? v_id) then
             v_new_patients := v_new_patients || jsonb_build_array(v_item);
             v_proposed_patient_ids := v_proposed_patient_ids || jsonb_build_array(v_id);
