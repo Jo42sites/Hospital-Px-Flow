@@ -109,6 +109,8 @@ Also included:
   operations are recorded from the Admitting case category or the Ward
   clinical-event checkboxes. Each patient is counted once per metric per day.
   In-patients include previous-day admissions who are still in the hospital.
+  **Total admissions** comes from the Admitting record when its status is set to
+  **Admitted** today; it is not counted automatically from Ward transfers.
   Every signed-in department can view this hospital-wide tally.
 - **Per-patient activity trail** — every patient action is recorded against that
   patient: registration, department record saves, transfers, requests and their

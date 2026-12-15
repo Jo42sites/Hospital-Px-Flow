@@ -288,7 +288,7 @@
       medrec: { requestType: 'Chart request', requestedBy: '', status: 'Requested', note: '', updatedAt: null },
       isolation: { reason: '', isolationType: 'Contact', room: '', consultant: '', precautions: [], status: 'Monitoring', note: '', updatedAt: null },
       animalbite: { animal: '', site: '', category: 'II', treatment: 'Wound care', rabiesStatus: 'For vaccination', tetanus: '', status: 'For vaccination', note: '', updatedAt: null },
-      census: { admittingAt: null, erAt: null, wardAt: null, isolationAt: null, opdAt: null, animalBiteClinicAt: null, csrAt: null, labAt: null, pharmacyAt: null, billingAt: null, medrecAt: null, orAt: null, obgynAt: null, surgeryAt: null, deliveryAt: null, animalBiteAt: null, admittedAt: null, dischargedAt: null, transferredAt: null }
+      census: { admittingAt: null, erAt: null, wardAt: null, isolationAt: null, opdAt: null, animalBiteClinicAt: null, csrAt: null, labAt: null, pharmacyAt: null, billingAt: null, medrecAt: null, orAt: null, obgynAt: null, surgeryAt: null, deliveryAt: null, animalBiteAt: null, admissionAt: null, admittedAt: null, dischargedAt: null, transferredAt: null }
     };
     return p;
   }
@@ -324,6 +324,7 @@
       p.animalbite = p.animalbite || {};
       if (!Array.isArray(p.isolation.precautions)) p.isolation.precautions = [];
       p.census = p.census || {};
+      if (p.census.admissionAt === undefined) p.census.admissionAt = null;
       if (!Array.isArray(p.ward.precautions)) p.ward.precautions = [];
       if (p.ward.erImport == null) p.ward.erImport = '';
       if (p.ward.erImportedAt == null) p.ward.erImportedAt = null;
@@ -1137,7 +1138,7 @@
       { cls: 'inpatient', icon: 'i-users', value: inpatients, label: 'Total in-patients' },
       { cls: 'opd', icon: 'i-stethoscope', value: censusToday('opdAt'), label: 'OPD patients served' },
       { cls: 'obgyn', icon: 'i-heart', value: censusToday('deliveryAt'), label: 'OB-GYN deliveries' },
-      { cls: 'admission', icon: 'i-plus', value: censusToday('admittedAt'), label: 'Total admissions' },
+      { cls: 'admission', icon: 'i-plus', value: censusToday('admissionAt'), label: 'Total admissions' },
       { cls: 'er', icon: 'i-er', value: censusToday('erAt'), label: 'ER patients served' },
       { cls: 'lab', icon: 'i-flask', value: censusToday('labAt'), label: 'Laboratory patients served' },
       { cls: 'discharge', icon: 'i-check', value: censusToday('dischargedAt'), label: 'Discharged patients' },
@@ -1973,7 +1974,7 @@
                     ['For admission', 'For admission'], ['Admitted', 'Admitted'],
                     ['On hold', 'On hold'], ['Cancelled', 'Cancelled']
                   ], data.status || 'For admission') +
-                '</select></div>' +
+                '</select><span class="hint">Admitted status counts in Total admissions.</span></div>' +
               '<div class="field full"><label for="admittingAttending">Attending clinician</label>' +
                 '<input id="admittingAttending" name="attending" maxlength="80" value="' + esc(data.attending || '') + '" placeholder="Attending clinician"' + dis + '></div>' +
               '<div class="field full"><label for="admittingAssignment">Ward / room assignment</label>' +
@@ -3011,6 +3012,7 @@
     var notice = '';
     if (dept === 'admitting') {
       var previousCategory = p.admitting && p.admitting.caseCategory;
+      var previousAdmittingStatus = p.admitting && p.admitting.status;
       var caseCategory = String(fd.get('caseCategory') || 'Medical');
       p.admitting = {
         caseCategory: caseCategory,
@@ -3021,6 +3023,12 @@
         note: String(fd.get('note') || '').trim(),
         updatedAt: stamp
       };
+      if (!p.census) p.census = {};
+      if (p.admitting.status === 'Admitted') {
+        if (previousAdmittingStatus !== 'Admitted' || !p.census.admissionAt) p.census.admissionAt = stamp;
+      } else {
+        p.census.admissionAt = null;
+      }
       markDeptCensus(p, 'admitting', stamp);
       if (caseCategory === 'Surgery' && previousCategory !== 'Surgery') p.census.surgeryAt = stamp;
       if (caseCategory === 'OB-GYN delivery' && previousCategory !== 'OB-GYN delivery') p.census.deliveryAt = stamp;
