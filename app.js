@@ -594,11 +594,12 @@
     return audioContext;
   }
 
-  function playNotificationSound() {
+  function playNotificationSound(delaySeconds) {
     var ctx = ensureAudioContext();
     if (!ctx) return;
+    var delay = Math.max(0, Number(delaySeconds) || 0);
     var play = function () {
-      var now = ctx.currentTime;
+      var now = ctx.currentTime + delay;
       [880, 1174.66].forEach(function (frequency, index) {
         var oscillator = ctx.createOscillator();
         var gain = ctx.createGain();
@@ -659,8 +660,15 @@
     renderNotificationStack(true);
   }
 
-  function announceNewNotifications() {
-    renderNotificationStack(true);
+  function announceNewNotifications(previousNotifications) {
+    var previous = {};
+    (previousNotifications || []).forEach(function (n) { if (n && n.id) previous[n.id] = true; });
+    var fresh = (state.notifications || []).filter(function (n) {
+      return n && n.to === role && !n.read && !previous[n.id];
+    });
+    fresh.forEach(function (n, index) {
+      playNotificationSound(index * 0.42);
+    });
   }
 
   function clearNotificationStack() {
@@ -2964,6 +2972,7 @@
       (opts && opts.kind) || 'request',
       req.id
     );
+    playNotificationSound();
     return req;
   }
 
@@ -3438,6 +3447,7 @@
         if (!existingHandoff.events) existingHandoff.events = [];
         existingHandoff.events.push({ at: stamp, by: fromDept, text: 'Patient transferred — please receive and import the handoff' });
         notify(destination, p.id, arrivalNotification, 'transfer', existingHandoff.id);
+        playNotificationSound();
       } else {
         createRequest(
           p.id,
@@ -3450,6 +3460,7 @@
         );
       }
     }
+    if (isClosedStage(destination)) playNotificationSound();
     save();
     var dialog = $('#moveDialog');
     if (dialog && dialog.open) dialog.close();
@@ -3762,9 +3773,12 @@
     if (!incoming) return;
     var next = savePending ? mergeWorkspace(state, incoming) : incoming;
     if (JSON.stringify(next) === JSON.stringify(state)) return;
+    var previousNotifications = (state.notifications || []).map(function (n) {
+      return { id: n.id };
+    });
     state = next;
     render();
-    announceNewNotifications();
+    announceNewNotifications(previousNotifications);
     if (showToast) toast('Workspace updated by another department.');
   }
 
